@@ -1,0 +1,49 @@
+name: pegelhub-mqtt
+
+services:
+  mqtt:
+    image: ${PEGELHUB_MQTT_IMAGE:-pegelhub-mqtt:local}
+    build:
+      context: ../..
+      dockerfile: connectors/mqtt-connector/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MQTT_CONSOLE_PORT:-8085}:8085"
+    environment:
+      MQTT_AUTO_START: ${MQTT_AUTO_START:-false}
+      MQTT_HOST: ${MQTT_HOST:-host.docker.internal}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TLS: ${MQTT_TLS:-false}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-pegelhub-mqtt-inbound}
+      MQTT_OUTBOUND_ENABLED: ${MQTT_OUTBOUND_ENABLED:-false}
+      MQTT_OUTBOUND_HOST: ${MQTT_OUTBOUND_HOST:-host.docker.internal}
+      MQTT_OUTBOUND_PORT: ${MQTT_OUTBOUND_PORT:-1883}
+      MQTT_OUTBOUND_CLIENT_ID: ${MQTT_OUTBOUND_CLIENT_ID:-pegelhub-mqtt-outbound}
+      MQTT_OUTBOUND_TLS: ${MQTT_OUTBOUND_TLS:-false}
+      MQTT_OUTBOUND_USERNAME: ${MQTT_OUTBOUND_USERNAME:-}
+      MQTT_OUTBOUND_PASSWORD: ${MQTT_OUTBOUND_PASSWORD:-}
+      PEGELHUB_CORE_URL: ${PEGELHUB_CORE_URL:-http://host.docker.internal:8080}
+      PEGELHUB_CORE_TOKEN_URL: ${PEGELHUB_CORE_TOKEN_URL:-http://pegelhub-keycloak.test:8082/realms/pegelhub/protocol/openid-connect/token}
+      PEGELHUB_CORE_CLIENT_ID: ${PEGELHUB_CORE_CLIENT_ID:-mqtt-connector}
+      PEGELHUB_CORE_CLIENT_SECRET: ${PEGELHUB_CORE_CLIENT_SECRET:-local-dev-mqtt-secret-change-me}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-http://pegelhub-keycloak.test:8082}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-pegelhub}
+      KEYCLOAK_BROWSER_CLIENT_ID: ${KEYCLOAK_BROWSER_CLIENT_ID:-pegelhub-mqtt-frontend}
+      PEGELHUB_TRUST_MODE: ${PEGELHUB_TRUST_MODE:-system}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "pegelhub-keycloak.test:host-gateway"
+    volumes:
+      - ./backend/config:/app/config:ro
+      - mqtt-data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  mqtt-data:

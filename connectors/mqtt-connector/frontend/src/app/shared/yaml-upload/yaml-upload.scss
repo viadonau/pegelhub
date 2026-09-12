@@ -1,0 +1,51 @@
+.upload-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drop-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px;
+  border: 2px dashed var(--mat-sys-outline);
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.preview {
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 8px;
+  overflow: hidden;
+
+  .preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--mat-sys-surface-variant);
+    font-weight: 500;
+  }
+
+  pre {
+    margin: 0;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+}
+
+.error {
+  color: var(--mat-sys-error);
+  margin: 0;
+}

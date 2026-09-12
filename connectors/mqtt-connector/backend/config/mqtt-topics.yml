@@ -1,0 +1,3 @@
+mqtt-topics:
+  topics:
+    - "edis/example/#"

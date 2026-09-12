@@ -20,7 +20,7 @@ topology.
 
 - Model station owners, stations, measuring points, and time series with
   explicit connector read access and source assignments.
-- Integrate FTP, PegelHub Core, IEC 60870-5-104, Revolution Pi, and TSTP systems
+- Integrate FTP, PegelHub Core, IEC 60870-5-104, Revolution Pi, MQTT, and TSTP systems
   through independently deployable connectors.
 - Store metadata in PostgreSQL and measurements and technical telemetry in
   separate InfluxDB buckets.
@@ -104,7 +104,7 @@ flowchart LR
     Browser <-->|"OIDC with PKCE"| Keycloak["Keycloak"]
     Browser -->|"bearer-token API calls"| Frontend
     Frontend -->|"same-origin /api proxy"| Core["Core HTTP API"]
-    Systems["Protocol and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / TSTP connectors"]
+    Systems["Protocol and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / MQTT / TSTP connectors"]
     Connectors <-->|"OAuth-protected reads and writes"| Core
     Keycloak -->|"client-credentials tokens"| Connectors
     Core --> PostgreSQL["PostgreSQL metadata"]
@@ -132,6 +132,7 @@ them independently.
 | [`connectors/icc-connector/`](connectors/icc-connector/) | Transfers measurements between PegelHub Core instances |
 | [`connectors/iec-connector/`](connectors/iec-connector/) | Exchanges measurements with IEC 60870-5-104 systems |
 | [`connectors/ma-connector/`](connectors/ma-connector/) | Reads raw process-image values from Revolution Pi hardware |
+| [`connectors/mqtt-connector/`](connectors/mqtt-connector/) | Imports EDIS water levels from MQTT, with an authenticated operator console and optional relay |
 | [`connectors/tstp-connector/`](connectors/tstp-connector/) | Exchanges measurements with the TSTP HTTP API |
 | [`frontend/`](frontend/) | Angular monitoring application, browser runtime configuration, and frontend image |
 | [`deploy/single-host/`](deploy/single-host/) | Reusable ingress, deployment scripts, TLS/trust policy, smoke tests, and rollback |

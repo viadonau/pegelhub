@@ -1,0 +1,87 @@
+<div class="page">
+  <h1>Pegelhub Core</h1>
+
+  <mat-tab-group>
+    <mat-tab label="Formular">
+      <form [formGroup]="form" (ngSubmit)="save()" class="tab-content">
+        <section class="config-section">
+          <header>
+            <h2>API-Verbindung</h2>
+          </header>
+          <div class="card-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Basis-URL</mat-label>
+              <input matInput formControlName="baseUrl" />
+            </mat-form-field>
+
+            <div formGroupName="authentication" class="card-fields">
+              <mat-form-field appearance="outline">
+                <mat-label>Token-URL</mat-label>
+                <input matInput formControlName="tokenUrl" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Client-ID</mat-label>
+                <input matInput formControlName="clientId" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Client-Secret</mat-label>
+                <input matInput type="password" formControlName="clientSecret" />
+              </mat-form-field>
+            </div>
+          </div>
+        </section>
+
+        <section class="config-section">
+          <header>
+            <h2>Zeitreihen-Zuordnung</h2>
+          </header>
+          <div>
+            <div formArrayName="mappings" class="mapping-list">
+              @for (mapping of mappings.controls; track $index) {
+                <div [formGroupName]="$index" class="mapping-row">
+                  <mat-form-field appearance="outline">
+                    <mat-label>EDIS-Zeitreihe</mat-label>
+                    <input matInput formControlName="externalId" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Pegelhub-Zeitreihen-ID</mat-label>
+                    <input matInput formControlName="coreId" />
+                  </mat-form-field>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Zuordnung entfernen"
+                    (click)="removeMapping($index)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+            <button mat-stroked-button type="button" (click)="addMapping()">
+              <mat-icon>add</mat-icon> Zuordnung hinzufügen
+            </button>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="
+              form.invalid || mappings.length === 0 || !mappingIdsUnique() || saving() || !loaded()
+            "
+          >
+            {{ saving() ? 'Wird gespeichert…' : 'Speichern' }}
+          </button>
+        </div>
+      </form>
+    </mat-tab>
+
+    <mat-tab label="YML hochladen">
+      <div class="tab-content">
+        <app-yaml-upload [disabled]="saving()" (fileSelected)="onYamlUploaded($event)" />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

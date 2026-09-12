@@ -1,0 +1,12 @@
+mqtt:
+  outbound:
+    enabled: ${MQTT_OUTBOUND_ENABLED:false}
+    broker:
+      host: ${MQTT_OUTBOUND_HOST:localhost}
+      port: ${MQTT_OUTBOUND_PORT:1883}
+    client-id: ${MQTT_OUTBOUND_CLIENT_ID:pegelhub-mqtt-outbound}
+    qos: 1
+    use-tls: ${MQTT_OUTBOUND_TLS:false}
+    username: ${MQTT_OUTBOUND_USERNAME:}
+    password: ${MQTT_OUTBOUND_PASSWORD:}
+    delay-interval: 5

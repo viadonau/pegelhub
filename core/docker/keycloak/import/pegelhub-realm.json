@@ -249,6 +249,18 @@
           "metadata:write",
           "system:admin"
         ]
+      },
+      {
+        "client": "pegelhub-mqtt-frontend",
+        "roles": [
+          "system:admin"
+        ]
+      },
+      {
+        "client": "mqtt-connector",
+        "roles": [
+          "measurement:write"
+        ]
       }
     ]
   },
@@ -379,6 +391,63 @@
         "pegelhub-user-actor"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "pegelhub-mqtt-frontend",
+      "name": "PegelHub MQTT Configuration",
+      "description": "Local MQTT operator console.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://localhost:8085",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:8085/*",
+        "http://localhost:4205/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8085",
+        "http://localhost:4205"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "pegelhub-core-roles",
+        "pegelhub-core-audience",
+        "basic",
+        "pegelhub-user-actor"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "mqtt-connector",
+      "name": "Local MQTT Connector",
+      "description": "Local-only MQTT ingestion client.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-dev-mqtt-secret-change-me",
+      "defaultClientScopes": [
+        "pegelhub-core-roles",
+        "pegelhub-core-audience",
+        "pegelhub-client-actor"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -435,6 +504,16 @@
       "groups": [
         "/monitoring-users"
       ]
+    },
+    {
+      "username": "service-account-mqtt-connector",
+      "enabled": true,
+      "serviceAccountClientId": "mqtt-connector",
+      "clientRoles": {
+        "pegelhub-core-api": [
+          "measurement:write"
+        ]
+      }
     }
   ]
 }

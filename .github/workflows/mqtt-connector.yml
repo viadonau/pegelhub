@@ -1,0 +1,39 @@
+name: MQTT Connector
+
+on:
+  pull_request:
+    paths:
+      - 'connectors/mqtt-connector/**'
+      - 'connectors/library/**'
+      - 'connectors/pom.xml'
+      - 'docker/**'
+      - '.github/workflows/mqtt-connector.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mqtt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: connectors/mqtt-connector/frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: connectors/mqtt-connector/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run build
+      - name: Build MQTT image
+        working-directory: .
+        run: docker build -f connectors/mqtt-connector/Dockerfile -t pegelhub-mqtt:ci .
+      - name: Smoke-test packaged console and API
+        working-directory: .
+        run: connectors/mqtt-connector/tests/image-smoke.sh pegelhub-mqtt:ci

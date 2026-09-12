@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/node
+**/target
+**/dist
+**/.angular
+**/data
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*
+!**/.env.example
+.DS_Store

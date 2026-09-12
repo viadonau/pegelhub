@@ -1,0 +1,107 @@
+<div class="page">
+  <h1>Eingehender Broker</h1>
+
+  <mat-tab-group>
+    <mat-tab label="Formular">
+      <form [formGroup]="form" (ngSubmit)="save()" class="tab-content">
+        <section class="config-section">
+          <header>
+            <h2>Verbindung</h2>
+          </header>
+          <div class="card-fields">
+            <ng-container formGroupName="broker">
+              <mat-form-field appearance="outline">
+                <mat-label>Host</mat-label>
+                <input matInput formControlName="host" />
+                @if (form.controls.broker.controls.host.hasError('required')) {
+                  <mat-error>Host ist erforderlich.</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Port</mat-label>
+                <input matInput type="number" formControlName="port" />
+                @if (form.controls.broker.controls.port.hasError('required')) {
+                  <mat-error>Port ist erforderlich.</mat-error>
+                }
+                @if (
+                  form.controls.broker.controls.port.hasError('min') ||
+                  form.controls.broker.controls.port.hasError('max')
+                ) {
+                  <mat-error>Port muss zwischen 1 und 65535 liegen.</mat-error>
+                }
+              </mat-form-field>
+            </ng-container>
+            <mat-form-field appearance="outline">
+              <mat-label>Client-ID</mat-label>
+              <input matInput formControlName="clientId" />
+              @if (form.controls.clientId.hasError('required')) {
+                <mat-error>Client-ID ist erforderlich.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </section>
+
+        <section class="config-section">
+          <header>
+            <h2>Anmeldedaten</h2>
+          </header>
+          <div class="card-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Benutzername</mat-label>
+              <input matInput formControlName="username" />
+              @if (form.controls.username.hasError('required')) {
+                <mat-error>Benutzername ist erforderlich.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Passwort</mat-label>
+              <input matInput type="password" formControlName="password" />
+              @if (form.controls.password.hasError('required')) {
+                <mat-error>Passwort ist erforderlich.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </section>
+
+        <section class="config-section">
+          <header>
+            <h2>Einstellungen</h2>
+          </header>
+          <div class="card-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>QoS</mat-label>
+              <input matInput type="number" formControlName="qos" />
+              @if (form.controls.qos.hasError('required')) {
+                <mat-error>QoS ist erforderlich.</mat-error>
+              }
+              @if (form.controls.qos.hasError('min') || form.controls.qos.hasError('max')) {
+                <mat-error>QoS muss zwischen 0 und 2 liegen.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Wiederverbindung (Sekunden)</mat-label>
+              <input matInput type="number" step="1" formControlName="delayInterval" />
+              @if (form.controls.delayInterval.hasError('required')) {
+                <mat-error>Wiederverbindung (Sekunden) ist erforderlich.</mat-error>
+              }
+            </mat-form-field>
+            <mat-slide-toggle formControlName="useTls">TLS verwenden</mat-slide-toggle>
+            <mat-slide-toggle formControlName="autoStart">Autostart</mat-slide-toggle>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="form.invalid || saving() || !loaded()">
+            {{ saving() ? 'Wird gespeichert…' : 'Speichern' }}
+          </button>
+        </div>
+      </form>
+    </mat-tab>
+
+    <mat-tab label="YML hochladen">
+      <div class="tab-content">
+        <app-yaml-upload [disabled]="saving()" (fileSelected)="onYamlUploaded($event)" />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

@@ -1,0 +1,54 @@
+<div class="page">
+  <h1>Topics</h1>
+
+  <mat-tab-group>
+    <mat-tab label="Formular">
+      <form [formGroup]="form" (ngSubmit)="save()" class="tab-content">
+        <section class="config-section">
+          <header>
+            <h2>MQTT-Topics</h2>
+          </header>
+          <div>
+            <div formArrayName="topics" class="topic-list">
+              @for (control of topics.controls; track $index) {
+                <div class="topic-row">
+                  <mat-form-field appearance="outline" class="topic-field">
+                    <mat-label>Topic {{ $index + 1 }}</mat-label>
+                    <input matInput [formControlName]="$index" />
+                    @if (topics.at($index).hasError('required')) {
+                      <mat-error>Topic darf nicht leer sein.</mat-error>
+                    }
+                  </mat-form-field>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Topic entfernen"
+                    title="Topic entfernen"
+                    (click)="removeTopic($index)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+            </div>
+            <button mat-stroked-button type="button" (click)="addTopic()">
+              <mat-icon>add</mat-icon> Topic hinzufügen
+            </button>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="form.invalid || saving() || !loaded()">
+            {{ saving() ? 'Wird gespeichert…' : 'Speichern' }}
+          </button>
+        </div>
+      </form>
+    </mat-tab>
+
+    <mat-tab label="YML hochladen">
+      <div class="tab-content">
+        <app-yaml-upload [disabled]="saving()" (fileSelected)="onYamlUploaded($event)" />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

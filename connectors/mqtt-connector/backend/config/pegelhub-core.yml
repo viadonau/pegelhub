@@ -1,0 +1,9 @@
+pegelhub:
+  core:
+    base-url: ${PEGELHUB_CORE_URL:http://localhost:8080}
+    authentication:
+      token-url: ${PEGELHUB_CORE_TOKEN_URL:http://pegelhub-keycloak.test:8082/realms/pegelhub/protocol/openid-connect/token}
+      client-id: ${PEGELHUB_CORE_CLIENT_ID:mqtt-connector}
+      client-secret: ${PEGELHUB_CORE_CLIENT_SECRET:local-dev-mqtt-secret-change-me}
+    time-series-mappings:
+      "edis-time-series-uuid": 00000000-0000-0000-0000-000000000123

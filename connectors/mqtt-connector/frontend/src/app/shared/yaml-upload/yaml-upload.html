@@ -1,0 +1,33 @@
+<div class="upload-wrapper">
+  <div class="drop-area">
+    <mat-icon>upload_file</mat-icon>
+    <p><code>.yml</code>-Konfigurationsdatei auswählen</p>
+    <button mat-stroked-button [disabled]="disabled()" (click)="fileInput.click()">
+      Datei auswählen
+    </button>
+    <input #fileInput type="file" accept=".yml,.yaml" hidden (change)="onFileChange($event)" />
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (preview()) {
+    <div class="preview">
+      <div class="preview-header">
+        <span>{{ selectedFile()!.name }}</span>
+        <button
+          mat-icon-button
+          [disabled]="disabled()"
+          aria-label="Datei entfernen"
+          title="Datei entfernen"
+          (click)="reset()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <pre>{{ preview() }}</pre>
+    </div>
+    <button mat-flat-button [disabled]="disabled()" (click)="confirm()">Hochladen</button>
+  }
+</div>

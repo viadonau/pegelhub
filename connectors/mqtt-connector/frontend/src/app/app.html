@@ -1,0 +1,66 @@
+<header class="topbar">
+  <button
+    mat-icon-button
+    class="menu-button"
+    (click)="menuOpen.set(!menuOpen())"
+    aria-label="Navigation öffnen"
+    matTooltip="Navigation öffnen"
+  >
+    <mat-icon>menu</mat-icon>
+  </button>
+  <img src="brand/pegelhub-logo.png" alt="PegelHub" width="118" height="38" />
+  <span class="app-name">MQTT Connector</span>
+  <button mat-icon-button (click)="logout()" aria-label="Abmelden" matTooltip="Abmelden">
+    <mat-icon>logout</mat-icon>
+  </button>
+</header>
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    [mode]="narrow() ? 'over' : 'side'"
+    [opened]="!narrow() || menuOpen()"
+    (closedStart)="menuOpen.set(false)"
+    class="sidenav"
+  >
+    <nav aria-label="Konfiguration">
+      <mat-nav-list>
+        <a
+          mat-list-item
+          routerLink="/config/mqtt-broker"
+          routerLinkActive="active-link"
+          (click)="menuOpen.set(false)"
+        >
+          <mat-icon matListItemIcon>cloud_download</mat-icon>
+          <span matListItemTitle>Eingehender Broker</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/config/mqtt-topics"
+          routerLinkActive="active-link"
+          (click)="menuOpen.set(false)"
+        >
+          <mat-icon matListItemIcon>topic</mat-icon><span matListItemTitle>Topics</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/config/mqtt-outbound"
+          routerLinkActive="active-link"
+          (click)="menuOpen.set(false)"
+        >
+          <mat-icon matListItemIcon>cloud_upload</mat-icon>
+          <span matListItemTitle>Ausgehender Broker</span>
+        </a>
+        <a
+          mat-list-item
+          routerLink="/config/pegelhub-core"
+          routerLinkActive="active-link"
+          (click)="menuOpen.set(false)"
+        >
+          <mat-icon matListItemIcon>hub</mat-icon><span matListItemTitle>PegelHub Core</span>
+        </a>
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+  <mat-sidenav-content class="content">
+    <main><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

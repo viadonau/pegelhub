@@ -1,0 +1,11 @@
+mqtt:
+  broker:
+    host: ${MQTT_HOST:localhost}
+    port: ${MQTT_PORT:1883}
+  client-id: ${MQTT_CLIENT_ID:pegelhub-mqtt-inbound}
+  qos: 1
+  use-tls: ${MQTT_TLS:false}
+  username: ${MQTT_USERNAME:}
+  password: ${MQTT_PASSWORD:}
+  delay-interval: 5
+  auto-start: ${MQTT_AUTO_START:false}

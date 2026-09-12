@@ -1,0 +1,110 @@
+@use '@angular/material' as mat;
+@use '@fontsource-variable/source-sans-3/index.css' as source;
+@use '@fontsource/material-icons/index.css' as icons;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$green-palette,
+      ),
+      typography: 'Source Sans 3 Variable',
+      density: -1,
+    )
+  );
+}
+* {
+  box-sizing: border-box;
+  letter-spacing: 0 !important;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  color-scheme: light;
+  background: #fff;
+  color: #23343b;
+  font: var(--mat-sys-body-medium);
+  font-family: 'Source Sans 3 Variable', sans-serif;
+}
+app-root > p {
+  margin: 24px;
+}
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  padding: 28px 32px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 0;
+}
+.config-section {
+  padding-bottom: 24px;
+  border-bottom: 1px solid #d9dee2;
+}
+.card-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+.card-fields .card-fields {
+  display: contents;
+}
+mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+mat-slide-toggle {
+  align-self: center;
+  padding: 8px 0;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.actions button {
+  min-width: 150px;
+}
+mat-error {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .page {
+    padding: 20px 16px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .card-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,42 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  config:
+    import:
+      - classpath:mqtt-broker.yml
+      - classpath:mqtt-topics.yml
+      - classpath:pegelhub-core.yml
+      - classpath:mqtt-outbound-broker.yml
+      - optional:file:${CONNECTOR_CONFIG_DIR:./config}/mqtt-broker.yml
+      - optional:file:${CONNECTOR_CONFIG_DIR:./config}/mqtt-topics.yml
+      - optional:file:${CONNECTOR_CONFIG_DIR:./config}/pegelhub-core.yml
+      - optional:file:${CONNECTOR_CONFIG_DIR:./config}/mqtt-outbound-broker.yml
+  web:
+    resources:
+      static-locations: "file:${MODULE_FRONTEND_DIR:../frontend/dist}/,classpath:/static/"
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
+
+connector:
+  security:
+    keycloak-url: ${KEYCLOAK_URL:http://pegelhub-keycloak.test:8082}
+    realm: ${KEYCLOAK_REALM:pegelhub}
+    browser-client-id: ${KEYCLOAK_BROWSER_CLIENT_ID:pegelhub-mqtt-frontend}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:${connector.security.keycloak-url}/realms/${connector.security.realm}}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,mqtt
+  endpoints:
+    web:
+      exposure:
+        include: health
