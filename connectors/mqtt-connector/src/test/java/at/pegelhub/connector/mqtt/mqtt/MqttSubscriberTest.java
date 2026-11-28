@@ -1,6 +1,13 @@
 package at.pegelhub.connector.mqtt.mqtt;
 
+import at.pegelhub.connector.mqtt.config.MqttBrokerConfig;
 import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,5 +27,36 @@ class MqttSubscriberTest {
         assertThat(MqttSubscriber.matches("edis/a/b", "edis/a")).isFalse();
         assertThat(MqttSubscriber.matches("#", "$SYS/broker")).isFalse();
         assertThat(MqttSubscriber.matches("+/broker", "$SYS/broker")).isFalse();
+    }
+
+    @Test
+    void retriesWithANewConnectionWhenTheBrokerNeverAnswers() throws Exception {
+        List<Socket> accepted = new CopyOnWriteArrayList<>();
+        try (ServerSocket silentBroker = new ServerSocket(0, 10, InetAddress.getLoopbackAddress())) {
+            Thread acceptor = new Thread(() -> {
+                try {
+                    while (true) {
+                        accepted.add(silentBroker.accept());
+                    }
+                } catch (Exception closed) {
+                    // Server socket closed at the end of the test.
+                }
+            });
+            acceptor.setDaemon(true);
+            acceptor.start();
+            MqttBrokerConfig config = new MqttBrokerConfig("127.0.0.1", silentBroker.getLocalPort(), false,
+                    "silent-test", null, null, 1, List.of("edis/#"), "1s");
+
+            try (MqttSubscriber subscriber = new MqttSubscriber(config, payload -> { }, 300)) {
+                subscriber.ensureConnected();
+                subscriber.ensureConnected();
+                subscriber.ensureConnected();
+            }
+
+            assertThat(accepted).hasSize(3);
+            for (Socket socket : accepted) {
+                socket.close();
+            }
+        }
     }
 }

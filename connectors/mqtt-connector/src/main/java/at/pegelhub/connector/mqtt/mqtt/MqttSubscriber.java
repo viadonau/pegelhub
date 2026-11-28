@@ -42,10 +42,15 @@ public final class MqttSubscriber implements AutoCloseable {
     private volatile boolean subscribed;
 
     public MqttSubscriber(MqttBrokerConfig config, Consumer<byte[]> handler) throws MqttException {
+        this(config, handler, OPERATION_TIMEOUT_MILLIS);
+    }
+
+    MqttSubscriber(MqttBrokerConfig config, Consumer<byte[]> handler, long operationTimeoutMillis)
+            throws MqttException {
         this.config = Objects.requireNonNull(config, "config");
         this.handler = Objects.requireNonNull(handler, "handler");
         this.client = new MqttClient(config.serverUri(), config.clientId(), new MemoryPersistence());
-        client.setTimeToWait(OPERATION_TIMEOUT_MILLIS);
+        client.setTimeToWait(operationTimeoutMillis);
         client.setCallback(new Callback());
     }
 
@@ -55,8 +60,10 @@ public final class MqttSubscriber implements AutoCloseable {
             return;
         }
         try {
-            // A connect that timed out locally can still complete in the background; then only subscribe.
+            // A connect that timed out locally may still complete in the background; then only subscribe.
+            // If it is still pending (a broker that never sends CONNACK), cancel it before trying again.
             if (!client.isConnected()) {
+                cancelPendingConnect();
                 client.connect(connectOptions());
             }
             subscribe();
@@ -65,6 +72,14 @@ public final class MqttSubscriber implements AutoCloseable {
             LOG.warn("MQTT broker {} unavailable ({}); retrying in {}",
                     config.serverUri(), e.getMessage(), config.reconnectDelay());
             disconnectQuietly();
+        }
+    }
+
+    private void cancelPendingConnect() {
+        try {
+            client.disconnectForcibly(0, 0, false);
+        } catch (MqttException e) {
+            LOG.debug("No pending MQTT connection to cancel: {}", e.getMessage());
         }
     }
 
@@ -101,6 +116,7 @@ public final class MqttSubscriber implements AutoCloseable {
     public synchronized void close() {
         closed = true;
         disconnectQuietly();
+        cancelPendingConnect();
         try {
             client.close(true);
         } catch (MqttException e) {
