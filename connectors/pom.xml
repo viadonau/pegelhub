@@ -18,6 +18,7 @@
         <module>icc-connector</module>
         <module>iec-connector</module>
         <module>ma-connector</module>
+        <module>mqtt-connector</module>
         <module>tstp-connector</module>
     </modules>
 

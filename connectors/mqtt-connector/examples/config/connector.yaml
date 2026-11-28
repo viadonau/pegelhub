@@ -1,0 +1,19 @@
+core:
+  baseUrl: "http://core.example.invalid:8080/"
+  authentication:
+    tokenUrl: "https://identity.example.invalid/realms/pegelhub/protocol/openid-connect/token"
+    clientId: "replace-with-connector-client-id"
+    clientSecret: "replace-with-connector-client-secret"
+mqtt:
+  host: "edis-broker.example.invalid"
+  tls: true
+  # port: 8883            # defaults to 8883 with TLS, 1883 without
+  clientId: "replace-with-stable-unique-client-id"
+  # username: "replace-with-broker-username"
+  # password: "replace-with-broker-password"
+  qos: 1
+  topics:
+    - "edis/replace-with-topic/#"
+  # reconnectInterval: "10s"
+mappings:
+  directory: "mappings"

@@ -360,6 +360,28 @@
       "optionalClientScopes": []
     },
     {
+      "clientId": "local-mqtt-connector",
+      "name": "Local MQTT Connector",
+      "description": "Local-only MQTT/EDIS connector client for development.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "fullScopeAllowed": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-dev-mqtt-connector-secret-change-me",
+      "defaultClientScopes": [
+        "pegelhub-core-roles",
+        "pegelhub-core-audience",
+        "pegelhub-client-actor"
+      ],
+      "optionalClientScopes": []
+    },
+    {
       "clientId": "local-operator",
       "name": "Local Operator",
       "description": "Local-only operator client for metadata/admin smoke tests.",
@@ -402,6 +424,16 @@
         "pegelhub-core-api": [
           "measurement:write",
           "telemetry:write"
+        ]
+      }
+    },
+    {
+      "username": "service-account-local-mqtt-connector",
+      "enabled": true,
+      "serviceAccountClientId": "local-mqtt-connector",
+      "clientRoles": {
+        "pegelhub-core-api": [
+          "measurement:write"
         ]
       }
     },
