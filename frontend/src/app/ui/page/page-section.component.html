@@ -1,4 +1,14 @@
-<section class="ph-page-section" [attr.aria-label]="ariaLabel()" [attr.aria-busy]="loading()">
+<section
+  class="ph-page-section"
+  [attr.aria-label]="ariaLabel() ?? heading()"
+  [attr.aria-busy]="loading()"
+>
+  @if (heading(); as title) {
+    <header class="ph-page-section-header">
+      <h2 class="ph-page-section-title">{{ title }}</h2>
+      <div class="ph-page-section-actions"><ng-content select="[ph-section-actions]" /></div>
+    </header>
+  }
   <ph-content-state [loading]="loading()" [error]="error()">
     <ng-content />
   </ph-content-state>

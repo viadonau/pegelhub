@@ -16,8 +16,9 @@ image, runtime configuration, health check, and deployment path. Start with the
 
 The implemented product scope is intentionally limited to monitoring: a filterable time-series
 overview and a single-series detail view with metadata, the most recent reading returned from a
-trailing-365-day query, aligned time-weighted means in a chart, and bounded raw inspection.
-Metadata administration and other operator configuration workflows are not implemented.
+trailing-365-day query, aligned time-weighted means in a chart, and bounded raw inspection. It also
+shows the results of [quality checks](../core/docs/quality.md), which administrators configure.
+Metadata administration is not implemented.
 The user interface is German; source code and technical documentation are English.
 
 ## Quick start
@@ -96,7 +97,9 @@ matching Keycloak browser origin. Core's default local realm is configured for
 | `/`                       | Redirects to `/overview`.                                                                                       |
 | `/overview`               | Lists time series with context, filters, and each series' latest trailing-365-day reading.                      |
 | `/overview/:timeSeriesId` | Shows one series, metadata, its latest trailing-365-day reading, an interval chart, and bounded raw inspection. |
-| `/forbidden`              | Displays the authorization error reached after a Core API `403` response.                                       |
+| `/quality`                | Shows the condition of each quality profile and the run history with findings.                                  |
+| `/quality/profiles`       | Lets administrators edit, run, import, and export quality profiles.                                             |
+| `/forbidden`              | Displays the authorization error reached after a Core API `403` response or without access to a route.          |
 
 Core omits inactive station, measuring-point, or time-series paths from the overview. A direct
 detail link still opens an inactive series, marks it as inactive, and retains its history.
@@ -201,7 +204,9 @@ overview grid, and Chart.js the measurement charts.
 metadata and measurements; the browser does not join metadata collections or issue one
 latest-measurement request per overview row. `MeasurementApiService` loads aligned means from
 `/time-series/:id/measurements/intervals`; raw inspection uses the separate
-`/time-series/:id/measurements` endpoint.
+`/time-series/:id/measurements` endpoint. `QualityApiService` uses the routes under `/quality`; the
+[QA guide](../core/docs/quality.md#frontend) shows the QA screens, their actions, and the requests
+each one makes.
 
 ```text
 src/main.ts                              theme initialization, runtime config, bootstrap
@@ -209,6 +214,7 @@ src/app/core/                            config, auth, HTTP/API clients, theme, 
 src/app/shell/                           navigation shell, account controls, partner marks
 src/app/features/time-series-overview/   monitoring overview and AG Grid adapter
 src/app/features/time-series-detail/     series metadata, readings, chart, preferences
+src/app/features/quality/                quality conditions, runs, and profile editor
 src/app/ui/                              reusable presentation components
 public/assets/config.json                local/browser runtime configuration
 public/brand/                            bundled product and partner marks
@@ -232,7 +238,7 @@ when working from the repository root.
 | `npm run start:4201`     | Start on port 4201; Keycloak must allow that origin.                                             |
 | `npm run watch`          | Rebuild the development bundle when source files change.                                         |
 | `npm test`               | Run the fast happy-dom Vitest suite once.                                                        |
-| `npm run test:browser`   | Run the monitoring route suite in headless Chromium; requires Playwright's browser install.      |
+| `npm run test:browser`   | Run the route suites in headless Chromium; requires Playwright's browser install.                |
 | `npm run test:coverage`  | Print diagnostic coverage for all frontend TypeScript; no threshold is applied.                  |
 | `npm run typecheck`      | Type-check application and test TypeScript projects.                                             |
 | `npm run format:check`   | Check repository formatting with Prettier.                                                       |

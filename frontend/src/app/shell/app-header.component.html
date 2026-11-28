@@ -1,0 +1,40 @@
+<header class="ph-header">
+  <div class="ph-brand-lockup">
+    <a class="ph-brand" routerLink="/" aria-label="PegelHub Startseite">
+      <img src="brand/pegelhub-logo.png" alt="" class="ph-brand-logo" width="64" height="48" />
+    </a>
+
+    <div class="ph-brand-partners">
+      <img
+        src="brand/viadonau-logo.svg"
+        alt="viadonau"
+        class="ph-partner-logo"
+        width="200"
+        height="40"
+      />
+      <img
+        src="brand/dhk-logo.jpg"
+        alt="DHK – Donau Hochwasserschutz Konkurrenz"
+        class="ph-partner-logo is-dhk"
+        width="470"
+        height="95"
+      />
+    </div>
+  </div>
+
+  <app-main-nav class="ph-header-nav" [items]="navItems()" />
+
+  <div class="ph-header-actions">
+    <p-button
+      class="ph-theme-toggle"
+      [text]="true"
+      severity="secondary"
+      [icon]="theme.toggleIcon()"
+      [ariaLabel]="theme.toggleLabel()"
+      [pTooltip]="theme.toggleLabel()"
+      tooltipPosition="bottom"
+      (onClick)="theme.toggle()"
+    />
+    <app-account-menu />
+  </div>
+</header>

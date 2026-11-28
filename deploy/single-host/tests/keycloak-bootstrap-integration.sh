@@ -155,6 +155,9 @@ inspect_state() {
   configure_kcadm
   core_id=$(single_id clients clientId=pegelhub-core-api)
   frontend_id=$(single_id clients clientId=pegelhub-frontend)
+  kcadm get "clients/$frontend_id/scope-mappings/clients/$core_id" -r pegelhub \
+    | jq -e 'any(.[]; .name == "system:admin")' >/dev/null \
+    || fail "Frontend scope cannot carry an already assigned administrator role."
   monitoring_group_id=$(single_id groups search=monitoring-users)
 
   kcadm get realms/pegelhub \

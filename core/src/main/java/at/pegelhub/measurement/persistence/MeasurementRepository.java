@@ -24,6 +24,9 @@ public interface MeasurementRepository {
 
     MeasurementPage listMeasurements(MeasurementListQuery query);
 
+    /** Returns every row in the window, or fails if there are more than {@code maxRows}. */
+    List<MeasurementReadRow> listCompleteWindow(TimeSeriesId timeSeriesId, MeasurementWindow window, int maxRows);
+
     /**
      * Returns the latest retained observation from each writer before the window plus all rows in it.
      * The row budget applies to the combined evidence; fail rather than return partial input.

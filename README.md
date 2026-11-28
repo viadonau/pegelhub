@@ -143,7 +143,8 @@ Core owns the metadata hierarchy
 `StationOwner -> Station -> MeasuringPoint -> TimeSeries`. PostgreSQL stores
 this hierarchy and access assignments. InfluxDB stores measurements and
 technical telemetry in separate buckets. The frontend uses the Core API; it
-does not access either database directly.
+does not access either database directly. Core can also run optional, advisory
+[quality checks](core/docs/quality.md) whose conditions site monitoring reads.
 
 Connectors translate between external systems and Core. Their supported
 directions, timestamp handling, configuration, and recovery behavior differ by

@@ -50,6 +50,8 @@ public class SecurityConfiguration {
                                 "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/api/v1/measurements/system-time").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        // The management port is not published, so only the deployment network can read it.
+                        .requestMatchers("/actuator/pegelhub", "/actuator/pegelhub/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/connectors")
                         .access(userWithAnyAuthority(SYSTEM_ADMIN.value()))
                         .requestMatchers(HttpMethod.POST, "/api/v1/measurements").hasAuthority(MEASUREMENT_WRITE.value())
@@ -59,6 +61,14 @@ public class SecurityConfiguration {
                                 AuthorizationManagers.allOf(
                                         AuthorityAuthorizationManager.hasAuthority(METADATA_READ.value()),
                                         AuthorityAuthorizationManager.hasAuthority(MEASUREMENT_READ.value()))))
+                        .requestMatchers(HttpMethod.GET, "/api/v1/quality/conditions/**", "/api/v1/quality/runs/**")
+                        .access(AuthorizationManagers.anyOf(
+                                userWithAnyAuthority(SYSTEM_ADMIN.value()),
+                                AuthorizationManagers.allOf(
+                                        userWithAnyAuthority(METADATA_READ.value()),
+                                        userWithAnyAuthority(MEASUREMENT_READ.value()))))
+                        .requestMatchers("/api/v1/quality/**")
+                        .access(userWithAnyAuthority(SYSTEM_ADMIN.value()))
                         .requestMatchers(HttpMethod.GET, "/api/v1/time-series/*/measurements").hasAnyAuthority(MEASUREMENT_READ.value(), SYSTEM_ADMIN.value())
                         .requestMatchers(HttpMethod.GET, "/api/v1/time-series/*/measurements/**").hasAnyAuthority(MEASUREMENT_READ.value(), SYSTEM_ADMIN.value())
                         .requestMatchers(HttpMethod.POST, "/api/v1/telemetry").hasAnyAuthority(TELEMETRY_WRITE.value(), SYSTEM_ADMIN.value())

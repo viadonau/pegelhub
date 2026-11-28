@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ph-quality-heading {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ph-quality-description {
+  max-width: 44rem;
+  margin: 0;
+  color: var(--ph-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.ph-quality-tabs {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--ph-border);
+}
+
+.ph-quality-tabs a {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.125rem 0.625rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ph-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.ph-quality-tabs a:hover {
+  color: var(--ph-text);
+}
+
+.ph-quality-tabs a.is-active {
+  border-bottom-color: var(--p-primary-color);
+  color: var(--ph-text-strong);
+}
+
+.ph-quality-tabs a:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+  border-radius: var(--p-border-radius-sm);
+}
+
+// The outlet element itself would otherwise take a row (and a gap) in the page grid.
+router-outlet {
+  display: none;
+}

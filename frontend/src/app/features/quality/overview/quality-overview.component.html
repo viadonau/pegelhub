@@ -1,0 +1,55 @@
+@if (conditions().length > 0) {
+  <ph-condition-summary [conditions]="conditions()" />
+}
+
+<ph-page-section
+  heading="Aktueller Zustand"
+  [loading]="conditionsLoading()"
+  [error]="conditionsError()"
+>
+  @if (conditions().length === 0) {
+    <ph-empty-state
+      icon="pi-verified"
+      title="Keine aktiven QA-Profile."
+      description="Aktive Profile erscheinen hier mit ihrem aktuellen Zustand."
+    />
+  } @else {
+    <ph-condition-table [conditions]="conditions()" />
+  }
+</ph-page-section>
+
+<ph-page-section heading="Prüfläufe" [loading]="runsLoading()" [error]="runsError()">
+  <p-button
+    ph-section-actions
+    icon="pi pi-refresh"
+    [text]="true"
+    severity="secondary"
+    ariaLabel="Prüfläufe aktualisieren"
+    pTooltip="Aktualisieren"
+    tooltipPosition="left"
+    (onClick)="refresh()"
+  />
+
+  @if (runs().length === 0) {
+    <ph-empty-state icon="pi-history" title="Noch keine Prüfläufe vorhanden." />
+  } @else {
+    <ph-run-table [runs]="runs()" (open)="openedRun.set($event)" />
+    <ph-pager
+      [offset]="offset()"
+      [limit]="pageSize"
+      [total]="totalRuns()"
+      [disabled]="runsResource.isLoading()"
+      (pageChange)="offset.set($event)"
+    />
+  }
+</ph-page-section>
+
+<ph-side-panel
+  [open]="openedRun() !== null"
+  [heading]="openedRun()?.profileName ?? ''"
+  (closed)="openedRun.set(null)"
+>
+  @if (openedRun(); as run) {
+    <ph-run-detail [run]="run" />
+  }
+</ph-side-panel>

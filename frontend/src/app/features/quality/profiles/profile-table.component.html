@@ -1,0 +1,65 @@
+<ph-table-frame>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Profil</th>
+        <th scope="col">Status</th>
+        <th scope="col">Nächster Lauf</th>
+        <th scope="col"><span class="ph-visually-hidden">Aktionen</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (profile of profiles(); track profile.id) {
+        @let config = profile.configuration;
+        <tr>
+          <td class="ph-cell-primary">
+            <span class="ph-profile-name">{{ config.name }}</span>
+            <span class="ph-profile-summary">{{ summary(config.definition) }}</span>
+          </td>
+          <td data-label="Status">
+            @if (config.enabled) {
+              <ph-status label="Aktiv" tone="success" />
+            } @else {
+              <ph-status label="Inaktiv" />
+            }
+          </td>
+          <td data-label="Nächster Lauf" class="ph-cell-nowrap ph-cell-muted">
+            {{ executionEnabled() && profile.nextRunAt ? timestamp(profile.nextRunAt) : '–' }}
+          </td>
+          <td class="ph-cell-actions">
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              severity="secondary"
+              ariaLabel="Profil bearbeiten"
+              pTooltip="Bearbeiten"
+              tooltipPosition="top"
+              [disabled]="busy()"
+              (onClick)="edit.emit(profile)"
+            />
+            <p-button
+              icon="pi pi-play"
+              [text]="true"
+              severity="secondary"
+              ariaLabel="Jetzt prüfen"
+              pTooltip="Jetzt prüfen"
+              tooltipPosition="top"
+              [disabled]="busy() || !executionEnabled() || !config.enabled"
+              (onClick)="requestRun.emit(profile.id)"
+            />
+            <p-button
+              icon="pi pi-download"
+              [text]="true"
+              severity="secondary"
+              ariaLabel="Profil exportieren"
+              pTooltip="Exportieren"
+              tooltipPosition="top"
+              [disabled]="busy()"
+              (onClick)="export.emit(profile.id)"
+            />
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ph-table-frame>
