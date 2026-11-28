@@ -50,7 +50,7 @@ chmod 600 "$CONFIG_ROOT/mqtt-connector/connector.yaml"
 | `mqtt.tls` | Optional; `true` connects with TLS and verifies the broker hostname. Defaults to `false` |
 | `mqtt.clientId` | Required; identifies the broker session. Keep it stable and unique per instance |
 | `mqtt.username`, `mqtt.password` | Optional broker credentials |
-| `mqtt.qos` | Optional subscription QoS `0`, `1`, or `2`; defaults to `1` |
+| `mqtt.qos` | Optional subscription QoS `0` or `1`; defaults to `1`. QoS 2 is not supported; see [Delivery Behavior](#delivery-behavior) |
 | `mqtt.topics` | Required list of topic filters; `+` and `#` wildcards are allowed |
 | `mqtt.reconnectInterval` | Optional delay between connection attempts, such as `10s` (the default); accepts `s`, `m`, or `h` |
 | `mappings.directory` | Mapping directory relative to the config root; defaults to `mappings` |
@@ -95,7 +95,8 @@ ignored. See [the metadata contract](../../docs/adr/0010-operational-metadata-ca
 
 Other messages are acknowledged and skipped, so the broker does not redeliver
 them. This covers other parameters, unmapped series, other units, malformed
-JSON, and payloads that are empty or larger than 1 MB. Problems with a mapped
+JSON, payloads that are empty or larger than 1 MB, and retained messages (see
+[Delivery Behavior](#delivery-behavior)). Problems with a mapped
 series are logged as warnings. Unmapped series are logged only at `DEBUG`.
 
 ## Delivery Behavior
@@ -112,16 +113,24 @@ Delivery is at least once:
 - **Restarts.** While the connector is stopped, the broker queues messages for
   the session and delivers them on the next connect. How long, and how many, is
   set by the broker's session expiry and queue limits, not by the connector.
-- **Duplicates.** Paho's in-flight state is kept in memory because the
-  connector runner mounts no writable volume. A restart during a QoS 2
-  handshake can therefore repeat a write. A repeated write by the same connector
-  for the same time series and timestamp overwrites the stored value with the
-  same value.
+- **Duplicates.** A message whose acknowledgement was lost is delivered again.
+  A repeated write by the same connector for the same time series and timestamp
+  overwrites the stored value with the same value.
+- **No QoS 2.** Paho's in-flight state is kept in memory because the connector
+  runner mounts no writable volume. A QoS 2 message interrupted by a restart
+  cannot be resumed and would be lost, so subscriptions are limited to QoS 1.
+- **Retained messages.** Every subscribe makes the broker resend each topic's
+  retained message. That replay can be older than a correction received since,
+  so deliveries flagged as retained are skipped. New readings, including those
+  queued while the connector was stopped, arrive through the stored
+  subscription and are not affected. On the very first connect, the latest
+  retained reading is therefore not written.
 - **Head-of-line blocking.** Messages are processed in order. A write that Core
   keeps rejecting, for example a missing source assignment, holds back later
   messages until the cause is fixed.
-- **QoS 0.** Messages published with QoS 0, or subscribed with `qos: 0`, can
-  still be lost.
+- **QoS 0.** Messages published with QoS 0, subscribed with `qos: 0`, or on a
+  filter the broker granted only QoS 0, can still be lost. Refused and
+  downgraded filters are logged as warnings at each connect.
 - **Client ids.** Two instances with the same `mqtt.clientId` disconnect each
   other.
 
@@ -152,6 +161,7 @@ includes the `local-mqtt-connector` client for development; see
 | Symptom | Check |
 | --- | --- |
 | `MQTT broker ... unavailable` | Broker host, port, TLS setting and trust, credentials, and broker ACLs for the topic filters |
+| `refused subscription` or `granted only QoS 0` | Broker ACLs and QoS limits for that topic filter |
 | Repeated `MQTT connection lost` after a message | The Core write failure in the log; later messages wait until it succeeds |
 | No measurements arrive | Topic filters, a mapping for each `timeseries.uuid`, `cm` unit, and `DEBUG` logs for skipped series |
 | Connection flaps between two hosts | Give each instance its own `mqtt.clientId` |

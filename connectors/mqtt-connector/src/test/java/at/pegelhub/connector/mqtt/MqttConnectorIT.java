@@ -156,10 +156,38 @@ class MqttConnectorIT {
         connector.close();
         connector = null;
 
-        publish(PAYLOAD);
+        // Queued for the stored subscription, so delivered as live even though it is also retained.
+        publish(PAYLOAD, true);
         startConnector();
 
         assertThat(writes.poll(15, TimeUnit.SECONDS)).isNotNull();
+        assertThat(writeAttempts.get()).isEqualTo(1);
+    }
+
+    @Test
+    void retainedReplaysAreSkippedOnEverySubscribe() throws Exception {
+        publish(PAYLOAD, true);
+        startConnector();
+        assertThat(writes).isEmpty();
+
+        // A live correction at the same timestamp must not be undone by the replay after a reconnect.
+        publish(PAYLOAD.replace("153.0", "152.0"));
+        assertThat(writes.poll(10, TimeUnit.SECONDS)).contains("152.0");
+        connector.close();
+        startConnector();
+        assertThat(writes).isEmpty();
+        assertThat(writeAttempts.get()).isEqualTo(1);
+    }
+
+    @Test
+    void wildcardSubscriptionsDeliverTopicsWithEmptyLevels() throws Exception {
+        topic = topic + "/+/level";
+        rewriteTopic();
+        startConnector();
+
+        producer.publish(topic.replace("+", ""), PAYLOAD.getBytes(StandardCharsets.UTF_8), 1, false);
+
+        assertThat(writes.poll(10, TimeUnit.SECONDS)).isNotNull();
     }
 
     @Test
@@ -195,7 +223,22 @@ class MqttConnectorIT {
     }
 
     private void publish(String payload) throws Exception {
-        producer.publish(topic, payload.getBytes(StandardCharsets.UTF_8), 1, false);
+        publish(payload, false);
+    }
+
+    private void publish(String payload, boolean retained) throws Exception {
+        producer.publish(probeTopic(), payload.getBytes(StandardCharsets.UTF_8), 1, retained);
+    }
+
+    /** The concrete topic used for test and probe messages, valid for wildcard filters too. */
+    private String probeTopic() {
+        return topic.replace("+", "probe");
+    }
+
+    private void rewriteTopic() throws Exception {
+        Path file = config.resolve("connector.yaml");
+        String yaml = Files.readString(file);
+        Files.writeString(file, yaml.replaceFirst("topics: \\[\"[^\"]*\"\\]", "topics: [\"" + topic + "\"]"));
     }
 
     private void startCoreStub() throws Exception {

@@ -35,8 +35,9 @@ public record MqttBrokerConfig(
         username = username == null || username.isBlank() ? null : username;
         password = password == null || password.isEmpty() ? null : password;
         qos = qos == null ? 1 : qos;
-        if (qos < 0 || qos > 2) {
-            throw new IllegalArgumentException("mqtt.qos must be 0, 1, or 2");
+        // QoS 2 would need Paho state that survives restarts; the connector runner mounts no writable volume.
+        if (qos < 0 || qos > 1) {
+            throw new IllegalArgumentException("mqtt.qos must be 0 or 1");
         }
         topics = validateTopics(topics);
         reconnectInterval = reconnectInterval == null || reconnectInterval.isBlank()

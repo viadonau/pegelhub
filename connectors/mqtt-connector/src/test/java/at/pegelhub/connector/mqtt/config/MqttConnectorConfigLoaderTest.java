@@ -55,7 +55,7 @@ class MqttConnectorConfigLoaderTest {
                   clientId: "edis-in"
                   username: "user"
                   password: "secret"
-                  qos: 2
+                  qos: 0
                   topics: ["edis/a/#", "edis/b/+"]
                   reconnectInterval: "1m"
                 """);
@@ -66,7 +66,7 @@ class MqttConnectorConfigLoaderTest {
         assertThat(broker.serverUri()).isEqualTo("ssl://broker.local:18883");
         assertThat(broker.username()).isEqualTo("user");
         assertThat(broker.password()).isEqualTo("secret");
-        assertThat(broker.qos()).isEqualTo(2);
+        assertThat(broker.qos()).isEqualTo(0);
         assertThat(broker.topics()).containsExactly("edis/a/#", "edis/b/+");
         assertThat(broker.reconnectDelay()).isEqualTo(Duration.ofMinutes(1));
     }
@@ -81,7 +81,7 @@ class MqttConnectorConfigLoaderTest {
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n",
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n  topics: [\"edis/#/a\"]\n",
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n  topics: [\"edis/#\", \"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  qos: 3\n  topics: [\"edis/#\"]\n",
+                "  host: \"broker\"\n  clientId: \"edis-in\"\n  qos: 2\n  topics: [\"edis/#\"]\n",
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n  port: 0\n  topics: [\"edis/#\"]\n",
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n  reconnectInterval: \"5\"\n  topics: [\"edis/#\"]\n",
                 "  host: \"broker\"\n  clientId: \"edis-in\"\n  topic: [\"edis/#\"]\n")) {

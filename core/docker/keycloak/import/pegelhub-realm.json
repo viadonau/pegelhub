@@ -242,6 +242,12 @@
         ]
       },
       {
+        "client": "local-mqtt-connector",
+        "roles": [
+          "measurement:write"
+        ]
+      },
+      {
         "client": "local-operator",
         "roles": [
           "measurement:read",
