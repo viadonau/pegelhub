@@ -1,0 +1,138 @@
+// Unencapsulated so the projected table can be styled; every selector stays under .ph-table-frame.
+.ph-table-frame {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ph-border);
+  border-radius: 8px;
+  background: var(--ph-surface);
+  container-type: inline-size;
+}
+
+.ph-table-frame table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.ph-table-frame th {
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--ph-border);
+  background: var(--ph-surface-subtle);
+  color: var(--ph-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.ph-table-frame td {
+  height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--ph-border);
+  color: var(--ph-text);
+  line-height: 1.4;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.ph-table-frame tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ph-table-frame tbody tr {
+  transition: background-color 120ms ease-out;
+}
+
+.ph-table-frame tbody tr:hover {
+  background: var(--ph-surface-subtle);
+}
+
+.ph-table-frame tr.is-interactive {
+  cursor: pointer;
+}
+
+.ph-table-frame .ph-cell-primary {
+  color: var(--ph-text-strong);
+  font-weight: 600;
+}
+
+.ph-table-frame .ph-cell-muted {
+  color: var(--ph-text-muted);
+}
+
+.ph-table-frame .ph-cell-numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.ph-table-frame .ph-cell-nowrap {
+  white-space: nowrap;
+}
+
+.ph-table-frame .ph-cell-actions {
+  width: 1%;
+  padding-inline: 0.25rem 0.5rem;
+  text-align: end;
+  white-space: nowrap;
+}
+
+@container (width < 40rem) {
+  .ph-table-frame thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ph-table-frame tbody,
+  .ph-table-frame tr,
+  .ph-table-frame td {
+    display: block;
+  }
+
+  .ph-table-frame tbody tr {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--ph-border);
+  }
+
+  .ph-table-frame tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ph-table-frame td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: end;
+  }
+
+  .ph-table-frame td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--ph-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .ph-table-frame td.ph-cell-primary {
+    font-size: 0.9375rem;
+    text-align: start;
+  }
+
+  .ph-table-frame td.ph-cell-actions {
+    justify-content: flex-end;
+    width: auto;
+    padding: 0;
+  }
+}

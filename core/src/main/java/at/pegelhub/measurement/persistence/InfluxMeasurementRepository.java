@@ -65,6 +65,13 @@ public class InfluxMeasurementRepository implements MeasurementRepository {
     }
 
     @Override
+    public List<MeasurementReadRow> listCompleteWindow(
+            TimeSeriesId timeSeriesId, MeasurementWindow window, int maxRows) {
+        return influx.queryBounded(queryBuilder.intervalObservations(timeSeriesId, window), maxRows)
+                .stream().map(rowMapper::rawMeasurementRow).toList();
+    }
+
+    @Override
     public List<MeasurementReadRow> listIntervalEvidence(
             TimeSeriesId timeSeriesId, MeasurementWindow window, int maxRows) {
         if (maxRows < 1) {
@@ -75,9 +82,7 @@ public class InfluxMeasurementRepository implements MeasurementRepository {
                         queryBuilder.intervalPredecessors(timeSeriesId, window.from()), maxRows)
                 .stream().map(rowMapper::rawMeasurementRow).toList());
         // A zero remainder still runs the query so one extra row is detected instead of truncated.
-        rows.addAll(influx.queryBounded(
-                        queryBuilder.intervalObservations(timeSeriesId, window), maxRows - rows.size())
-                .stream().map(rowMapper::rawMeasurementRow).toList());
+        rows.addAll(listCompleteWindow(timeSeriesId, window, maxRows - rows.size()));
         return List.copyOf(rows);
     }
 

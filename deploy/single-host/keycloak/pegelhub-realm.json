@@ -223,7 +223,8 @@
         "client": "pegelhub-frontend",
         "roles": [
           "metadata:read",
-          "measurement:read"
+          "measurement:read",
+          "system:admin"
         ]
       }
     ]

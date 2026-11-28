@@ -245,8 +245,9 @@ describe('monitoring routes in Chromium', () => {
   ])('fits detail at $width x $height', async ({ width, height }) => {
     await page.viewport(width, height);
     await renderRoute('/overview/series-water-level');
+    // The detail page has no back link of its own; the shell's main navigation is outside main.
     await expect
-      .element(page.getByRole('link', { name: 'Messreihen', exact: true }))
+      .element(page.getByRole('main').getByRole('link', { name: 'Messreihen', exact: true }))
       .not.toBeInTheDocument();
     const window = { from: '2026-07-22T00:00:00Z', to: '2026-07-23T00:00:00Z' };
     (await detailRequest()).flush(waterLevelDetailFixture());
@@ -508,7 +509,12 @@ describe('monitoring routes in Chromium', () => {
         { provide: RUNTIME_CONFIG, useValue: TEST_RUNTIME_CONFIG },
         {
           provide: AuthStateService,
-          useValue: { userName: signal('Test Operator'), logout: vi.fn() },
+          useValue: {
+            userName: signal('Test Operator'),
+            logout: vi.fn(),
+            isAdmin: signal(false),
+            canMonitor: signal(true),
+          },
         },
       ],
     });

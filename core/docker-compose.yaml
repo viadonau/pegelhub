@@ -152,9 +152,10 @@ services:
       INFLUX_TELEMETRY_BUCKET: ${INFLUX_TELEMETRY_BUCKET}
       INFLUX_LATEST_RANGE: ${INFLUX_LATEST_RANGE:-72h}
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      PEGELHUB_QUALITY_ENABLED: ${PEGELHUB_QUALITY_ENABLED:-false}
     ports:
       - "8080:8080"
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     depends_on:
       meta-db:
         condition: service_healthy

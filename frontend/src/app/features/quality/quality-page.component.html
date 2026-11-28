@@ -1,0 +1,27 @@
+<ph-page>
+  <div class="ph-quality-heading">
+    <ph-page-header title="Qualität">
+      <p ph-page-description class="ph-quality-description">
+        Plausibilitätsprüfungen der Messreihen. Die Ergebnisse sind Hinweise und verändern keine
+        Messwerte.
+      </p>
+    </ph-page-header>
+
+    @if (auth.isAdmin()) {
+      <nav class="ph-quality-tabs" aria-label="Qualität">
+        <a
+          routerLink="/quality"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          >Übersicht</a
+        >
+        <a routerLink="/quality/profiles" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+          >Profile</a
+        >
+      </nav>
+    }
+  </div>
+
+  <router-outlet />
+</ph-page>

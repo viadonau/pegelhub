@@ -13,7 +13,9 @@ public enum ConnectorType {
     IEC("iec"),
     ICC("icc"),
     MA("ma"),
-    OTHER("other");
+    OTHER("other"),
+    /** Runs inside Core, such as a QA profile; it has no Keycloak client and never writes over HTTP. */
+    INTERNAL("internal");
 
     private final String value;
 
