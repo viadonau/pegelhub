@@ -42,10 +42,20 @@ public final class EdisMessageProcessor {
         if (measurement.isEmpty()) {
             return;
         }
-        // Throws when Core rejects the write, which leaves the MQTT message unacknowledged.
-        core.sendMeasurements(List.of(measurement.get()));
+        send(measurement.get());
+    }
+
+    private void send(Measurement measurement) {
+        try {
+            core.sendMeasurements(List.of(measurement));
+        } catch (RuntimeException e) {
+            // Rethrown so the MQTT message stays unacknowledged; Paho then only logs a lost connection.
+            LOG.warn("Core write failed for time series {} at {} ({}); the broker redelivers it after reconnect",
+                    measurement.getTimeSeriesId(), measurement.getObservedAt(), e.toString());
+            throw e;
+        }
         LOG.debug("Forwarded measurement for Core time series {} at {}",
-                measurement.get().getTimeSeriesId(), measurement.get().getObservedAt());
+                measurement.getTimeSeriesId(), measurement.getObservedAt());
     }
 
     /** Parses the payload and keeps only water-level series; other parameters are skipped silently. */

@@ -86,12 +86,12 @@ class MqttConnectorIT {
                     clientId: "local-mqtt-connector"
                     clientSecret: "test-secret"
                 mqtt:
-                  host: "%s"
-                  port: %d
+                  server:
+                    host: "%s"
+                    port: %d
                   clientId: "%s"
                   qos: 1
                   topics: ["%s"]
-                  reconnectInterval: "1s"
                 """.formatted(coreUrl, coreUrl, BROKER.getHost(), BROKER.getMappedPort(1883), clientId, topic));
         Files.createDirectories(config.resolve("mappings"));
         Files.writeString(config.resolve("mappings/edis.yaml"), """
@@ -207,7 +207,8 @@ class MqttConnectorIT {
 
     private void startConnector() throws Exception {
         connector = ConnectorApplication.start(
-                new MqttConnectorModule(), ConnectorConfigDirectory.at(config), PegelHubClientFactory.http());
+                new MqttConnectorModule(Duration.ofSeconds(1)), ConnectorConfigDirectory.at(config),
+                PegelHubClientFactory.http());
         // The subscription is live once a probe sample on a second mapped series reaches Core.
         probeWrites.clear();
         await().atMost(Duration.ofSeconds(15)).pollInterval(Duration.ofMillis(250)).until(() -> {

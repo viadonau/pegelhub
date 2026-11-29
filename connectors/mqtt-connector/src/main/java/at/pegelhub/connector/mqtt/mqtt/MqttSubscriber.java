@@ -1,6 +1,7 @@
 package at.pegelhub.connector.mqtt.mqtt;
 
-import at.pegelhub.connector.mqtt.config.MqttBrokerConfig;
+import at.pegelhub.connector.mqtt.config.MqttAuthentication;
+import at.pegelhub.connector.mqtt.config.MqttConfig;
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
 import org.eclipse.paho.client.mqttv3.MqttCallback;
 import org.eclipse.paho.client.mqttv3.MqttClient;
@@ -41,22 +42,24 @@ public final class MqttSubscriber implements AutoCloseable {
     /** SUBACK return code for a refused topic filter (MQTT 3.1.1 §3.9.3). */
     private static final int SUBSCRIPTION_REFUSED = 0x80;
 
-    private final MqttBrokerConfig config;
+    private final MqttConfig config;
+    private final String serverUri;
     private final Consumer<byte[]> handler;
     private final MqttClient client;
     private boolean closed;
     /** Set once the topics are subscribed on the current connection; cleared by Paho on connection loss. */
     private volatile boolean subscribed;
 
-    public MqttSubscriber(MqttBrokerConfig config, Consumer<byte[]> handler) throws MqttException {
+    public MqttSubscriber(MqttConfig config, Consumer<byte[]> handler) throws MqttException {
         this(config, handler, OPERATION_TIMEOUT_MILLIS);
     }
 
-    MqttSubscriber(MqttBrokerConfig config, Consumer<byte[]> handler, long operationTimeoutMillis)
+    MqttSubscriber(MqttConfig config, Consumer<byte[]> handler, long operationTimeoutMillis)
             throws MqttException {
         this.config = Objects.requireNonNull(config, "config");
         this.handler = Objects.requireNonNull(handler, "handler");
-        this.client = new MqttClient(config.serverUri(), config.clientId(), new MemoryPersistence());
+        this.serverUri = config.server().serverUri();
+        this.client = new MqttClient(serverUri, config.clientId(), new MemoryPersistence());
         client.setTimeToWait(operationTimeoutMillis);
         client.setCallback(new Callback());
     }
@@ -71,8 +74,7 @@ public final class MqttSubscriber implements AutoCloseable {
             subscribeToConfiguredTopics();
             subscribed = true;
         } catch (MqttException e) {
-            LOG.warn("MQTT broker {} unavailable ({}); retrying in {}",
-                    config.serverUri(), e.getMessage(), config.reconnectDelay());
+            LOG.warn("MQTT broker {} unavailable ({}); retrying", serverUri, e.getMessage());
             disconnectQuietly();
         }
     }
@@ -102,17 +104,16 @@ public final class MqttSubscriber implements AutoCloseable {
     private MqttConnectOptions connectOptions() {
         MqttConnectOptions options = new MqttConnectOptions();
         options.setCleanSession(false);
-        // Reconnects are driven by ensureConnected so they always resubscribe and use reconnectInterval.
+        // Reconnects are driven by ensureConnected so they always resubscribe on the connector's schedule.
         options.setAutomaticReconnect(false);
         options.setConnectionTimeout(CONNECT_TIMEOUT_SECONDS);
         options.setKeepAliveInterval(KEEP_ALIVE_SECONDS);
         // Despite its name, this enables hostname verification for ssl:// connections too.
         options.setHttpsHostnameVerificationEnabled(true);
-        if (config.username() != null) {
-            options.setUserName(config.username());
-        }
-        if (config.password() != null) {
-            options.setPassword(config.password().toCharArray());
+        MqttAuthentication authentication = config.server().authentication();
+        if (authentication != null) {
+            options.setUserName(authentication.username());
+            options.setPassword(authentication.password().toCharArray());
         }
         return options;
     }
@@ -128,20 +129,20 @@ public final class MqttSubscriber implements AutoCloseable {
         int granted = 0;
         for (int i = 0; i < grantedQos.length; i++) {
             if (grantedQos[i] == SUBSCRIPTION_REFUSED) {
-                LOG.warn("MQTT broker {} refused subscription {}", config.serverUri(), topics.get(i));
+                LOG.warn("MQTT broker {} refused subscription {}", serverUri, topics.get(i));
                 continue;
             }
             granted++;
             if (grantedQos[i] < config.qos()) {
                 LOG.warn("MQTT broker {} granted only QoS {} for {}; messages can be lost",
-                        config.serverUri(), grantedQos[i], topics.get(i));
+                        serverUri, grantedQos[i], topics.get(i));
             }
         }
         if (granted == 0) {
             throw new MqttException(MqttException.REASON_CODE_SUBSCRIBE_FAILED);
         }
         LOG.info("Connected to MQTT broker {} with {} of {} subscription(s)",
-                config.serverUri(), granted, topics.size());
+                serverUri, granted, topics.size());
     }
 
     private void cancelPendingConnect() {

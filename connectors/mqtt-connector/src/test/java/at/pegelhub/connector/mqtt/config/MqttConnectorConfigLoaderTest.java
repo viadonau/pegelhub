@@ -6,7 +6,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +14,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MqttConnectorConfigLoaderTest {
     private static final UUID SERIES = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String MINIMAL_MQTT = """
+              server:
+                host: "broker"
+                port: 1883
+              clientId: "edis-in"
+              topics: ["edis/#"]
+            """;
 
     @TempDir
     Path tmp;
@@ -24,79 +30,75 @@ class MqttConnectorConfigLoaderTest {
         MqttConnectorConfig config = new MqttConnectorConfigLoader().load(
                 ConnectorConfigDirectory.at(Path.of("examples/config")));
 
-        assertThat(config.broker().serverUri()).isEqualTo("ssl://edis-broker.example.invalid:8883");
+        assertThat(config.mqtt().server().serverUri()).isEqualTo("ssl://edis-broker.example.invalid:8883");
+        assertThat(config.mqtt().server().authentication().username()).isEqualTo("replace-with-broker-username");
         assertThat(config.timeSeriesByEdisId()).containsEntry("replace-with-edis-timeseries-uuid", SERIES);
     }
 
     @Test
-    void appliesBrokerDefaults() throws Exception {
-        writeConnectorYaml("""
-                  host: "127.0.0.1"
-                  clientId: "edis-in"
-                  topics: ["edis/#"]
-                """);
+    void appliesDefaults() throws Exception {
+        writeConnectorYaml(MINIMAL_MQTT);
         writeMapping("a.yaml", "edis-a", "external-to-core");
 
-        MqttBrokerConfig broker = load().broker();
+        MqttConfig mqtt = load().mqtt();
 
-        assertThat(broker.serverUri()).isEqualTo("tcp://127.0.0.1:1883");
-        assertThat(broker.qos()).isEqualTo(1);
-        assertThat(broker.username()).isNull();
-        assertThat(broker.password()).isNull();
-        assertThat(broker.reconnectDelay()).isEqualTo(Duration.ofSeconds(10));
+        assertThat(mqtt.server().serverUri()).isEqualTo("tcp://broker:1883");
+        assertThat(mqtt.server().authentication()).isNull();
+        assertThat(mqtt.qos()).isEqualTo(1);
     }
 
     @Test
-    void readsAllBrokerFields() throws Exception {
+    void readsAllFields() throws Exception {
         writeConnectorYaml("""
-                  host: "broker.local"
-                  port: 18883
-                  tls: true
+                  server:
+                    host: "broker.local"
+                    port: 18883
+                    tls: true
+                    authentication:
+                      username: "user"
+                      password: " secret "
                   clientId: "edis-in"
-                  username: "user"
-                  password: "secret"
                   qos: 0
                   topics: ["edis/a/#", "edis/b/+"]
-                  reconnectInterval: "1m"
                 """);
         writeMapping("a.yaml", "edis-a", "external-to-core");
 
-        MqttBrokerConfig broker = load().broker();
+        MqttConfig mqtt = load().mqtt();
 
-        assertThat(broker.serverUri()).isEqualTo("ssl://broker.local:18883");
-        assertThat(broker.username()).isEqualTo("user");
-        assertThat(broker.password()).isEqualTo("secret");
-        assertThat(broker.qos()).isEqualTo(0);
-        assertThat(broker.topics()).containsExactly("edis/a/#", "edis/b/+");
-        assertThat(broker.reconnectDelay()).isEqualTo(Duration.ofMinutes(1));
+        assertThat(mqtt.server().serverUri()).isEqualTo("ssl://broker.local:18883");
+        assertThat(mqtt.server().authentication().username()).isEqualTo("user");
+        assertThat(mqtt.server().authentication().password()).isEqualTo(" secret ");
+        assertThat(mqtt.clientId()).isEqualTo("edis-in");
+        assertThat(mqtt.qos()).isEqualTo(0);
+        assertThat(mqtt.topics()).containsExactly("edis/a/#", "edis/b/+");
     }
 
     @Test
-    void rejectsInvalidBrokerSettings() throws Exception {
+    void rejectsInvalidSettings() throws Exception {
         writeMapping("a.yaml", "edis-a", "external-to-core");
+        String server = "  server:\n    host: \"broker\"\n    port: 1883\n";
+        String rest = "  clientId: \"edis-in\"\n  topics: [\"edis/#\"]\n";
 
-        for (String broker : List.of(
-                "  clientId: \"edis-in\"\n  topics: [\"edis/#\"]\n",
-                "  host: \"broker\"\n  topics: [\"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  topics: [\"edis/#/a\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  topics: [\"edis/#\", \"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  qos: 2\n  topics: [\"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  port: 0\n  topics: [\"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  reconnectInterval: \"5\"\n  topics: [\"edis/#\"]\n",
-                "  host: \"broker\"\n  clientId: \"edis-in\"\n  topic: [\"edis/#\"]\n")) {
-            writeConnectorYaml(broker);
-            assertThatThrownBy(this::load).as(broker).isInstanceOf(Exception.class);
+        for (String mqtt : List.of(
+                rest,
+                "  server:\n    port: 1883\n" + rest,
+                "  server:\n    host: \"broker\"\n" + rest,
+                "  server:\n    host: \"broker\"\n    port: 0\n" + rest,
+                "  server:\n    host: \"broker\"\n    port: 1883\n    authentication:\n      username: \"u\"\n" + rest,
+                server + "  topics: [\"edis/#\"]\n",
+                server + "  clientId: \"edis-in\"\n",
+                server + "  clientId: \"edis-in\"\n  topics: [\"edis/#/a\"]\n",
+                server + "  clientId: \"edis-in\"\n  topics: [\"edis/#\", \"edis/#\"]\n",
+                server + "  qos: 2\n" + rest,
+                server + rest + "  reconnectInterval: \"5s\"\n")) {
+            writeConnectorYaml(mqtt);
+            assertThatThrownBy(this::load).as(mqtt).isInstanceOf(Exception.class);
         }
     }
 
     @Test
     void loadsMappingsAndRejectsDuplicatesAndOtherDirections() throws Exception {
-        writeConnectorYaml("""
-                  host: "broker"
-                  clientId: "edis-in"
-                  topics: ["edis/#"]
-                """);
+        writeConnectorYaml(MINIMAL_MQTT);
         writeMapping("a.yaml", "edis-a", "external-to-core");
         writeMapping("b.yaml", "edis-b", "external-to-core");
         assertThat(load().timeSeriesByEdisId()).containsOnlyKeys("edis-a", "edis-b");
@@ -111,11 +113,7 @@ class MqttConnectorConfigLoaderTest {
 
     @Test
     void requiresAtLeastOneMapping() throws Exception {
-        writeConnectorYaml("""
-                  host: "broker"
-                  clientId: "edis-in"
-                  topics: ["edis/#"]
-                """);
+        writeConnectorYaml(MINIMAL_MQTT);
         Files.createDirectories(tmp.resolve("mappings"));
 
         assertThatThrownBy(this::load).hasMessageContaining("at least one mapping");

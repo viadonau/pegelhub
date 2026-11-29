@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record MqttConnectorConfig(
         CoreConnection coreConnection,
-        MqttBrokerConfig broker,
+        MqttConfig mqtt,
         Map<String, UUID> timeSeriesByEdisId
 ) {
     public MqttConnectorConfig {

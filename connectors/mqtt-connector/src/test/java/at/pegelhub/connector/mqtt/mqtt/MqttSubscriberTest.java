@@ -1,6 +1,7 @@
 package at.pegelhub.connector.mqtt.mqtt;
 
-import at.pegelhub.connector.mqtt.config.MqttBrokerConfig;
+import at.pegelhub.connector.mqtt.config.MqttConfig;
+import at.pegelhub.connector.mqtt.config.MqttServer;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
@@ -44,8 +45,9 @@ class MqttSubscriberTest {
             });
             acceptor.setDaemon(true);
             acceptor.start();
-            MqttBrokerConfig config = new MqttBrokerConfig("127.0.0.1", silentBroker.getLocalPort(), false,
-                    "silent-test", null, null, 1, List.of("edis/#"), "1s");
+            MqttConfig config = new MqttConfig(
+                    new MqttServer("127.0.0.1", silentBroker.getLocalPort(), false, null),
+                    "silent-test", 1, List.of("edis/#"));
 
             try (MqttSubscriber subscriber = new MqttSubscriber(config, payload -> { }, 300)) {
                 subscriber.ensureConnected();

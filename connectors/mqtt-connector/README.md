@@ -45,14 +45,12 @@ chmod 600 "$CONFIG_ROOT/mqtt-connector/connector.yaml"
 | --- | --- |
 | `core.baseUrl` | Core application root URL, with a trailing `/` |
 | `core.authentication` | `tokenUrl`, `clientId`, and `clientSecret` for client-credentials access |
-| `mqtt.host` | Broker hostname or IP address |
-| `mqtt.port` | Optional; defaults to `8883` with TLS and `1883` without |
-| `mqtt.tls` | Optional; `true` connects with TLS and verifies the broker hostname. Defaults to `false` |
-| `mqtt.clientId` | Required; identifies the broker session. Keep it stable and unique per instance |
-| `mqtt.username`, `mqtt.password` | Optional broker credentials |
+| `mqtt.server.host`, `mqtt.server.port` | Broker hostname or IP address and port, usually `8883` with TLS and `1883` without |
+| `mqtt.server.tls` | Optional; `true` connects with TLS and verifies the broker hostname. Defaults to `false` |
+| `mqtt.server.authentication` | Optional `username` and `password`; omit it for brokers that allow anonymous clients |
+| `mqtt.clientId` | Identifies the broker session. Keep it stable and unique per instance |
 | `mqtt.qos` | Optional subscription QoS `0` or `1`; defaults to `1`. QoS 2 is not supported; see [Delivery Behavior](#delivery-behavior) |
-| `mqtt.topics` | Required list of topic filters; `+` and `#` wildcards are allowed |
-| `mqtt.reconnectInterval` | Optional delay between connection attempts, such as `10s` (the default); accepts `s`, `m`, or `h` |
+| `mqtt.topics` | List of topic filters; `+` and `#` wildcards are allowed |
 | `mappings.directory` | Mapping directory relative to the config root; defaults to `mappings` |
 
 TLS uses the JVM trust store. Add a private CA through the
@@ -103,10 +101,10 @@ series are logged as warnings. Unmapped series are logged only at `DEBUG`.
 
 The connector connects with a persistent broker session (`cleanSession=false`)
 under `mqtt.clientId`. It acknowledges a message only after Core accepts the
-write. If a Core write fails, the connector closes the connection without
-acknowledging, reconnects after `mqtt.reconnectInterval`, and the broker
-delivers the message again. A failed initial connection or a lost connection is
-retried the same way.
+write. If a Core write fails, the connector logs `Core write failed`, closes
+the connection without acknowledging, reconnects after 10 seconds, and the
+broker delivers the message again. A failed initial connection or a lost
+connection is retried the same way.
 
 Delivery is at least once:
 
@@ -162,6 +160,6 @@ includes the `local-mqtt-connector` client for development; see
 | --- | --- |
 | `MQTT broker ... unavailable` | Broker host, port, TLS setting and trust, credentials, and broker ACLs for the topic filters |
 | `refused subscription` or `granted only QoS 0` | Broker ACLs and QoS limits for that topic filter |
-| Repeated `MQTT connection lost` after a message | The Core write failure in the log; later messages wait until it succeeds |
+| Repeated `Core write failed` | The Core error in that line, such as a missing source assignment; later messages wait until it succeeds |
 | No measurements arrive | Topic filters, a mapping for each `timeseries.uuid`, `cm` unit, and `DEBUG` logs for skipped series |
 | Connection flaps between two hosts | Give each instance its own `mqtt.clientId` |

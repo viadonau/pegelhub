@@ -4,16 +4,18 @@ core:
     tokenUrl: "https://identity.example.invalid/realms/pegelhub/protocol/openid-connect/token"
     clientId: "replace-with-connector-client-id"
     clientSecret: "replace-with-connector-client-secret"
+mappings:
+  directory: "mappings"
 mqtt:
-  host: "edis-broker.example.invalid"
-  tls: true
-  # port: 8883            # defaults to 8883 with TLS, 1883 without
+  server:
+    host: "edis-broker.example.invalid"
+    port: 8883
+    tls: true
+    # Omit authentication for brokers that allow anonymous clients.
+    authentication:
+      username: "replace-with-broker-username"
+      password: "replace-with-broker-password"
   clientId: "replace-with-stable-unique-client-id"
-  # username: "replace-with-broker-username"
-  # password: "replace-with-broker-password"
   qos: 1
   topics:
     - "edis/replace-with-topic/#"
-  # reconnectInterval: "10s"
-mappings:
-  directory: "mappings"

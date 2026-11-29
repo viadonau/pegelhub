@@ -47,7 +47,7 @@ public final class MqttConnectorConfigLoader {
 
     private record MqttConfigFile(
             CoreConnection core,
-            MqttBrokerConfig mqtt,
+            MqttConfig mqtt,
             MappingFilesConfig mappings
     ) {
         private MqttConfigFile {
