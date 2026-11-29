@@ -29,6 +29,11 @@ public final class MqttConnectorConfigLoader {
                 loadedMappings,
                 MappingDirection.EXTERNAL_TO_CORE);
 
+        return new MqttConnectorConfig(configFile.core(), configFile.mqtt(), indexByEdisId(loadedMappings));
+    }
+
+    /** Each EDIS time series may be mapped once, so a reading never fans out to several Core series. */
+    private static Map<String, UUID> indexByEdisId(List<LoadedMapping<EdisMapping>> loadedMappings) {
         Map<String, UUID> timeSeriesByEdisId = new LinkedHashMap<>();
         for (LoadedMapping<EdisMapping> loaded : loadedMappings) {
             EdisMapping mapping = loaded.value();
@@ -37,8 +42,7 @@ public final class MqttConnectorConfigLoader {
                         + " repeats EDIS time series " + mapping.edisTimeSeriesId());
             }
         }
-
-        return new MqttConnectorConfig(configFile.core(), configFile.mqtt(), timeSeriesByEdisId);
+        return timeSeriesByEdisId;
     }
 
     private record MqttConfigFile(

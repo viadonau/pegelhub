@@ -12,6 +12,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -37,58 +38,73 @@ public final class EdisMessageProcessor {
     }
 
     public void process(byte[] payload) {
+        Optional<Measurement> measurement = decodeWaterLevel(payload).flatMap(this::toMeasurement);
+        if (measurement.isEmpty()) {
+            return;
+        }
+        // Throws when Core rejects the write, which leaves the MQTT message unacknowledged.
+        core.sendMeasurements(List.of(measurement.get()));
+        LOG.debug("Forwarded measurement for Core time series {} at {}",
+                measurement.get().getTimeSeriesId(), measurement.get().getObservedAt());
+    }
+
+    /** Parses the payload and keeps only water-level series; other parameters are skipped silently. */
+    private Optional<EdisMessage.Timeseries> decodeWaterLevel(byte[] payload) {
         if (payload == null || payload.length == 0 || payload.length > MAX_PAYLOAD_BYTES) {
             LOG.warn("Skipping EDIS payload with unsupported size {} bytes", payload == null ? 0 : payload.length);
-            return;
+            return Optional.empty();
         }
         EdisMessage message;
         try {
             message = json.readValue(payload, EdisMessage.class);
         } catch (Exception e) {
             LOG.warn("Skipping malformed EDIS payload ({} bytes)", payload.length);
-            return;
+            return Optional.empty();
         }
+        // A JSON "null" payload parses to a null message.
+        return Optional.ofNullable(message)
+                .map(EdisMessage::timeseries)
+                .filter(series -> WATER_LEVEL.equals(series.longname()));
+    }
 
-        EdisMessage.Timeseries series = message == null ? null : message.timeseries();
-        if (series == null || !WATER_LEVEL.equals(series.longname())) {
-            return;
-        }
+    /** Validates a mapped water-level sample; problems are logged and the sample is skipped. */
+    private Optional<Measurement> toMeasurement(EdisMessage.Timeseries series) {
         if (series.uuid() == null || series.uuid().isBlank()) {
             LOG.warn("Skipping EDIS water level without a time-series id");
-            return;
+            return Optional.empty();
         }
         UUID timeSeriesId = timeSeriesByEdisId.get(series.uuid());
         if (timeSeriesId == null) {
+            // Expected for every series the broker sends that this instance does not import.
             LOG.debug("Skipping unmapped EDIS time series {}", series.uuid());
-            return;
+            return Optional.empty();
         }
         if (!CANONICAL_UNIT.equals(series.unit())) {
             LOG.warn("Skipping EDIS time series {}: unit must be cm", series.uuid());
-            return;
+            return Optional.empty();
         }
         EdisMessage.Sample sample = series.measurement();
         if (sample == null || sample.value() == null || !Double.isFinite(sample.value())) {
             LOG.warn("Skipping EDIS time series {}: missing or non-finite value", series.uuid());
-            return;
+            return Optional.empty();
         }
-        Instant observedAt = parseTimestamp(sample.timestamp());
-        if (observedAt == null) {
+        Optional<Instant> observedAt = parseTimestamp(sample.timestamp());
+        if (observedAt.isEmpty()) {
             LOG.warn("Skipping EDIS time series {}: timestamp must be ISO-8601 with an offset", series.uuid());
-            return;
+            return Optional.empty();
         }
-
-        core.sendMeasurements(List.of(new Measurement(timeSeriesId, observedAt, sample.value())));
-        LOG.debug("Forwarded EDIS time series {} at {}", series.uuid(), observedAt);
+        return Optional.of(new Measurement(timeSeriesId, observedAt.get(), sample.value()));
     }
 
-    private static Instant parseTimestamp(String timestamp) {
+    /** Accepts only timestamps with an explicit offset, so a reading is never shifted by a guessed zone. */
+    private static Optional<Instant> parseTimestamp(String timestamp) {
         if (timestamp == null) {
-            return null;
+            return Optional.empty();
         }
         try {
-            return OffsetDateTime.parse(timestamp).toInstant();
+            return Optional.of(OffsetDateTime.parse(timestamp).toInstant());
         } catch (DateTimeParseException e) {
-            return null;
+            return Optional.empty();
         }
     }
 }

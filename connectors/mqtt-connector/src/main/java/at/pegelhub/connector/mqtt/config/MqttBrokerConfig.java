@@ -26,23 +26,23 @@ public record MqttBrokerConfig(
         String reconnectInterval
 ) {
     private static final String DEFAULT_RECONNECT_INTERVAL = "10s";
+    private static final int DEFAULT_QOS = 1;
 
     public MqttBrokerConfig {
         host = ConfigValidation.requireText(host, "mqtt.host").trim();
         tls = tls != null && tls;
-        port = ConfigValidation.requireTcpPort(port == null ? (tls ? 8883 : 1883) : port, "mqtt.port");
+        port = ConfigValidation.requireTcpPort(port == null ? defaultPort(tls) : port, "mqtt.port");
         clientId = ConfigValidation.requireText(clientId, "mqtt.clientId");
         username = username == null || username.isBlank() ? null : username;
+        // Unlike the username, a password is kept as written: whitespace can be part of it.
         password = password == null || password.isEmpty() ? null : password;
-        qos = qos == null ? 1 : qos;
-        // QoS 2 would need Paho state that survives restarts; the connector runner mounts no writable volume.
-        if (qos < 0 || qos > 1) {
-            throw new IllegalArgumentException("mqtt.qos must be 0 or 1");
-        }
+        qos = requireSupportedQos(qos == null ? DEFAULT_QOS : qos);
         topics = validateTopics(topics);
         reconnectInterval = reconnectInterval == null || reconnectInterval.isBlank()
                 ? DEFAULT_RECONNECT_INTERVAL
                 : reconnectInterval.trim();
+
+        // Derived values are built once here so an invalid config fails at startup, not on first use.
         parseDelay(reconnectInterval);
         serverUri(host, port, tls);
     }
@@ -53,6 +53,18 @@ public record MqttBrokerConfig(
 
     public Duration reconnectDelay() {
         return parseDelay(reconnectInterval);
+    }
+
+    private static int defaultPort(boolean tls) {
+        return tls ? 8883 : 1883;
+    }
+
+    private static int requireSupportedQos(int qos) {
+        // QoS 2 would need Paho state that survives restarts; the connector runner mounts no writable volume.
+        if (qos < 0 || qos > 1) {
+            throw new IllegalArgumentException("mqtt.qos must be 0 or 1");
+        }
+        return qos;
     }
 
     private static List<String> validateTopics(List<String> topics) {

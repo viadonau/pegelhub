@@ -28,17 +28,24 @@ import java.util.function.Consumer;
  * <p>Retained messages are skipped. With a persistent session every new reading arrives through the
  * established subscription; a delivery flagged as retained is the broker replaying the topic's last
  * retained value after (re)subscribing, which could overwrite a newer correction at the same timestamp.
+ *
+ * <p>Threading: {@link #ensureConnected()} and {@link #close()} run on the connector scheduler;
+ * Paho invokes the {@link Callback} on its own thread.
  */
 public final class MqttSubscriber implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(MqttSubscriber.class);
     private static final long OPERATION_TIMEOUT_MILLIS = 30_000;
     private static final long DISCONNECT_QUIESCE_MILLIS = 1_000;
+    private static final int CONNECT_TIMEOUT_SECONDS = 10;
+    private static final int KEEP_ALIVE_SECONDS = 30;
+    /** SUBACK return code for a refused topic filter (MQTT 3.1.1 §3.9.3). */
     private static final int SUBSCRIPTION_REFUSED = 0x80;
 
     private final MqttBrokerConfig config;
     private final Consumer<byte[]> handler;
     private final MqttClient client;
     private boolean closed;
+    /** Set once the topics are subscribed on the current connection; cleared by Paho on connection loss. */
     private volatile boolean subscribed;
 
     public MqttSubscriber(MqttBrokerConfig config, Consumer<byte[]> handler) throws MqttException {
@@ -60,56 +67,14 @@ public final class MqttSubscriber implements AutoCloseable {
             return;
         }
         try {
-            // A connect that timed out locally may still complete in the background; then only subscribe.
-            // If it is still pending (a broker that never sends CONNACK), cancel it before trying again.
-            if (!client.isConnected()) {
-                cancelPendingConnect();
-                client.connect(connectOptions());
-            }
-            subscribe();
+            connectIfDisconnected();
+            subscribeToConfiguredTopics();
             subscribed = true;
         } catch (MqttException e) {
             LOG.warn("MQTT broker {} unavailable ({}); retrying in {}",
                     config.serverUri(), e.getMessage(), config.reconnectDelay());
             disconnectQuietly();
         }
-    }
-
-    private void cancelPendingConnect() {
-        try {
-            client.disconnectForcibly(0, 0, false);
-        } catch (MqttException e) {
-            LOG.debug("No pending MQTT connection to cancel: {}", e.getMessage());
-        }
-    }
-
-    private void subscribe() throws MqttException {
-        List<String> topics = config.topics();
-        int[] qos = new int[topics.size()];
-        Arrays.fill(qos, config.qos());
-        // Paho overwrites the array with the granted QoS and throws only when a single filter is refused.
-        client.subscribe(topics.toArray(String[]::new), qos);
-        int granted = 0;
-        for (int i = 0; i < qos.length; i++) {
-            if (qos[i] == SUBSCRIPTION_REFUSED) {
-                LOG.warn("MQTT broker {} refused subscription {}", config.serverUri(), topics.get(i));
-            } else {
-                granted++;
-                if (qos[i] < config.qos()) {
-                    LOG.warn("MQTT broker {} granted only QoS {} for {}; messages can be lost",
-                            config.serverUri(), qos[i], topics.get(i));
-                }
-            }
-        }
-        if (granted == 0) {
-            throw new MqttException(MqttException.REASON_CODE_SUBSCRIBE_FAILED);
-        }
-        LOG.info("Connected to MQTT broker {} with {} of {} subscription(s)",
-                config.serverUri(), granted, topics.size());
-    }
-
-    public boolean isConnected() {
-        return client.isConnected();
     }
 
     @Override
@@ -124,12 +89,24 @@ public final class MqttSubscriber implements AutoCloseable {
         }
     }
 
+    private void connectIfDisconnected() throws MqttException {
+        // A connect that timed out locally can still complete in the background; then only subscribe.
+        if (client.isConnected()) {
+            return;
+        }
+        // If it is still pending (a broker that never sends CONNACK), Paho rejects a new connect.
+        cancelPendingConnect();
+        client.connect(connectOptions());
+    }
+
     private MqttConnectOptions connectOptions() {
         MqttConnectOptions options = new MqttConnectOptions();
         options.setCleanSession(false);
+        // Reconnects are driven by ensureConnected so they always resubscribe and use reconnectInterval.
         options.setAutomaticReconnect(false);
-        options.setConnectionTimeout(10);
-        options.setKeepAliveInterval(30);
+        options.setConnectionTimeout(CONNECT_TIMEOUT_SECONDS);
+        options.setKeepAliveInterval(KEEP_ALIVE_SECONDS);
+        // Despite its name, this enables hostname verification for ssl:// connections too.
         options.setHttpsHostnameVerificationEnabled(true);
         if (config.username() != null) {
             options.setUserName(config.username());
@@ -138,6 +115,41 @@ public final class MqttSubscriber implements AutoCloseable {
             options.setPassword(config.password().toCharArray());
         }
         return options;
+    }
+
+    private void subscribeToConfiguredTopics() throws MqttException {
+        List<String> topics = config.topics();
+        int[] grantedQos = new int[topics.size()];
+        Arrays.fill(grantedQos, config.qos());
+        // Paho replaces the requested QoS values with the granted ones, and throws only when the
+        // single filter of a one-topic subscription is refused.
+        client.subscribe(topics.toArray(String[]::new), grantedQos);
+
+        int granted = 0;
+        for (int i = 0; i < grantedQos.length; i++) {
+            if (grantedQos[i] == SUBSCRIPTION_REFUSED) {
+                LOG.warn("MQTT broker {} refused subscription {}", config.serverUri(), topics.get(i));
+                continue;
+            }
+            granted++;
+            if (grantedQos[i] < config.qos()) {
+                LOG.warn("MQTT broker {} granted only QoS {} for {}; messages can be lost",
+                        config.serverUri(), grantedQos[i], topics.get(i));
+            }
+        }
+        if (granted == 0) {
+            throw new MqttException(MqttException.REASON_CODE_SUBSCRIBE_FAILED);
+        }
+        LOG.info("Connected to MQTT broker {} with {} of {} subscription(s)",
+                config.serverUri(), granted, topics.size());
+    }
+
+    private void cancelPendingConnect() {
+        try {
+            client.disconnectForcibly(0, 0, false);
+        } catch (MqttException e) {
+            LOG.debug("No pending MQTT connection to cancel: {}", e.getMessage());
+        }
     }
 
     private void disconnectQuietly() {
@@ -151,23 +163,28 @@ public final class MqttSubscriber implements AutoCloseable {
         }
     }
 
-    private boolean subscribedTo(String topic) {
+    private boolean isConfiguredTopic(String topic) {
         return config.topics().stream().anyMatch(filter -> matches(filter, topic));
     }
 
     /** MQTT 3.1.1 §4.7 topic matching, including empty levels such as {@code edis//level}. */
     static boolean matches(String filter, String topic) {
+        // Filters starting with a wildcard never match system topics such as $SYS/...
         if (topic.startsWith("$") && (filter.startsWith("+") || filter.startsWith("#"))) {
             return false;
         }
         String[] filterLevels = filter.split("/", -1);
         String[] topicLevels = topic.split("/", -1);
         for (int i = 0; i < filterLevels.length; i++) {
-            if (filterLevels[i].equals("#")) {
+            String filterLevel = filterLevels[i];
+            // '#' matches the rest, including the parent level itself ("edis/#" matches "edis").
+            if (filterLevel.equals("#")) {
                 return true;
             }
-            if (i >= topicLevels.length
-                    || (!filterLevels[i].equals("+") && !filterLevels[i].equals(topicLevels[i]))) {
+            if (i >= topicLevels.length) {
+                return false;
+            }
+            if (!filterLevel.equals("+") && !filterLevel.equals(topicLevels[i])) {
                 return false;
             }
         }
@@ -185,7 +202,7 @@ public final class MqttSubscriber implements AutoCloseable {
         @Override
         public void messageArrived(String topic, MqttMessage message) {
             // A stored session can still carry a subscription that has since been removed from config.
-            if (!subscribedTo(topic)) {
+            if (!isConfiguredTopic(topic)) {
                 LOG.debug("Ignoring message on unconfigured topic {}", topic);
                 return;
             }
@@ -199,6 +216,7 @@ public final class MqttSubscriber implements AutoCloseable {
 
         @Override
         public void deliveryComplete(IMqttDeliveryToken token) {
+            // Only called for messages this client publishes; the connector never publishes.
         }
     }
 }
