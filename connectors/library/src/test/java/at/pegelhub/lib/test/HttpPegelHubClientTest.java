@@ -669,13 +669,14 @@ public class HttpPegelHubClientTest {
         }
 
         @Test
-        public void sendMeasurements_ThrowsWhenHandlingBadResponse() throws IOException {
-            mockFailedResponse(400);
+        public void sendMeasurements_ThrowsWithTheCoreStatusWhenCoreRejectsTheWrite() throws IOException {
+            mockTokenSuccessAndCoreResponse(HttpStatus.SC_SERVICE_UNAVAILABLE, "");
 
-            assertThrows(Exception.class, () -> {
-                var meas = measurement();
-                phc.sendMeasurements(List.of(meas));
-            });
+            RuntimeException error = assertThrows(RuntimeException.class,
+                    () -> phc.sendMeasurements(List.of(measurement())));
+
+            assertNotNull(error.getCause());
+            assertTrue(error.getCause().getMessage().contains("503"));
         }
 
         @Test
@@ -708,18 +709,6 @@ public class HttpPegelHubClientTest {
             return responseCallback.handleResponse(httpResp);
         });
         return requestUris;
-    }
-
-    private void mockFailedResponse(int code) throws IOException {
-        when(httpClient.execute(any(), any(HttpClientResponseHandler.class))).thenAnswer(a -> {
-            var responseCallback = (HttpClientResponseHandler<?>) a.getRawArguments()[1];
-            ClassicHttpResponse httpResp = mock(ClassicHttpResponse.class);
-            HttpEntity entity = mock(HttpEntity.class);
-            when(entity.getContent()).thenReturn(new ByteArrayInputStream(new byte[0]));
-            when(httpResp.getEntity()).thenReturn(entity);
-            when(httpResp.getCode()).thenReturn(code);
-            return responseCallback.handleResponse(httpResp);
-        });
     }
 
     private void mockTokenSuccessAndCoreResponse(int coreStatus, String coreBody) throws IOException {

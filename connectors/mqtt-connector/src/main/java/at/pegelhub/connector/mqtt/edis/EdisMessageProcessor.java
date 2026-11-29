@@ -2,6 +2,7 @@ package at.pegelhub.connector.mqtt.edis;
 
 import at.pegelhub.lib.PegelHubClient;
 import at.pegelhub.lib.model.Measurement;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +29,8 @@ public final class EdisMessageProcessor {
     private static final String CANONICAL_UNIT = "cm";
     private static final Logger LOG = LoggerFactory.getLogger(EdisMessageProcessor.class);
 
-    private final ObjectMapper json = new ObjectMapper();
+    // One message carries one reading; trailing content would otherwise be ignored silently.
+    private final ObjectMapper json = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final Map<String, UUID> timeSeriesByEdisId;
     private final PegelHubClient core;
 

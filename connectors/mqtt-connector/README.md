@@ -66,8 +66,9 @@ timeSeriesId: "11111111-1111-1111-1111-111111111111"
 direction: "external-to-core"
 ```
 
-Only `external-to-core` is accepted, and each EDIS time series may be mapped
-once. The Keycloak client needs the `pegelhub-core-api` audience and the
+Only `external-to-core` is accepted, and mappings are one to one: each EDIS
+time series and each Core time series may appear in only one mapping, so two
+sensors never overwrite each other's values. The Keycloak client needs the `pegelhub-core-api` audience and the
 lowercase Core role `measurement:write`. It also needs the target source
 assignment described in the
 [library authorization prerequisites](../library/#core-authorization-prerequisites).
@@ -78,6 +79,7 @@ The connector reads `timeseries.uuid`, `timeseries.longname`,
 `timeseries.unit`, and `timeseries.measurement.{timestamp,value}` and ignores
 other fields. A message becomes one Core measurement only when:
 
+- the payload is a single JSON object with nothing after it;
 - `longname` is `Wasserstand`;
 - `timeseries.uuid` is mapped;
 - `unit` is exactly `cm`;
@@ -93,9 +95,10 @@ ignored. See [the metadata contract](../../docs/adr/0010-operational-metadata-ca
 
 Other messages are acknowledged and skipped, so the broker does not redeliver
 them. This covers other parameters, unmapped series, other units, malformed
-JSON, payloads that are empty or larger than 1 MB, and retained messages (see
-[Delivery Behavior](#delivery-behavior)). Problems with a mapped
-series are logged as warnings. Unmapped series are logged only at `DEBUG`.
+JSON or content after the JSON object, payloads that are empty or larger than
+1 MB, and retained messages (see [Delivery Behavior](#delivery-behavior)).
+Problems with a mapped series are logged as warnings. Unmapped series are
+logged only at `DEBUG`.
 
 ## Delivery Behavior
 
@@ -160,6 +163,6 @@ includes the `local-mqtt-connector` client for development; see
 | --- | --- |
 | `MQTT broker ... unavailable` | Broker host, port, TLS setting and trust, credentials, and broker ACLs for the topic filters |
 | `refused subscription` or `granted only QoS 0` | Broker ACLs and QoS limits for that topic filter |
-| Repeated `Core write failed` | The Core error in that line, such as a missing source assignment; later messages wait until it succeeds |
+| Repeated `Core write failed` | The Core status in that line: `403` usually means a missing source assignment or role, `503` that Core is unavailable. Later messages wait until it succeeds |
 | No measurements arrive | Topic filters, a mapping for each `timeseries.uuid`, `cm` unit, and `DEBUG` logs for skipped series |
 | Connection flaps between two hosts | Give each instance its own `mqtt.clientId` |

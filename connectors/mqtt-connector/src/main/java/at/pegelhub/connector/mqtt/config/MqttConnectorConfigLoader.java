@@ -8,10 +8,12 @@ import at.pegelhub.lib.config.MappingDirection;
 import at.pegelhub.lib.config.MappingFilesConfig;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public final class MqttConnectorConfigLoader {
@@ -32,17 +34,27 @@ public final class MqttConnectorConfigLoader {
         return new MqttConnectorConfig(configFile.core(), configFile.mqtt(), indexByEdisId(loadedMappings));
     }
 
-    /** Each EDIS time series may be mapped once, so a reading never fans out to several Core series. */
+    /**
+     * Maps EDIS and Core time series one to one: a reading never fans out to several Core series, and two
+     * sensors never overwrite each other's values at the same timestamp.
+     */
     private static Map<String, UUID> indexByEdisId(List<LoadedMapping<EdisMapping>> loadedMappings) {
         Map<String, UUID> timeSeriesByEdisId = new LinkedHashMap<>();
+        Set<UUID> coreTargets = new HashSet<>();
         for (LoadedMapping<EdisMapping> loaded : loadedMappings) {
             EdisMapping mapping = loaded.value();
             if (timeSeriesByEdisId.putIfAbsent(mapping.edisTimeSeriesId(), mapping.timeSeriesId()) != null) {
-                throw new IllegalArgumentException(CONNECTOR_NAME + " mapping " + loaded.fileName()
-                        + " repeats EDIS time series " + mapping.edisTimeSeriesId());
+                throw invalid(loaded, "repeats EDIS time series " + mapping.edisTimeSeriesId());
+            }
+            if (!coreTargets.add(mapping.timeSeriesId())) {
+                throw invalid(loaded, "repeats Core time series " + mapping.timeSeriesId());
             }
         }
         return timeSeriesByEdisId;
+    }
+
+    private static IllegalArgumentException invalid(LoadedMapping<EdisMapping> mapping, String message) {
+        return new IllegalArgumentException(CONNECTOR_NAME + " mapping " + mapping.fileName() + " " + message);
     }
 
     private record MqttConfigFile(

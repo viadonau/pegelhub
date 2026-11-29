@@ -4,6 +4,7 @@ import at.pegelhub.lib.config.ConnectorConfigDirectory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -106,7 +107,10 @@ class MqttConnectorConfigLoaderTest {
         writeMapping("c.yaml", "edis-a", "external-to-core");
         assertThatThrownBy(this::load).hasMessageContaining("c.yaml").hasMessageContaining("edis-a");
 
-        Files.delete(tmp.resolve("mappings/c.yaml"));
+        writeMapping("c.yaml", "edis-c", coreSeriesOf("edis-a"), "external-to-core");
+        assertThatThrownBy(this::load).hasMessageContaining("c.yaml")
+                .hasMessageContaining(coreSeriesOf("edis-a").toString());
+
         writeMapping("c.yaml", "edis-c", "core-to-external");
         assertThatThrownBy(this::load).hasMessageContaining("core-to-external");
     }
@@ -135,12 +139,22 @@ class MqttConnectorConfigLoaderTest {
                 """ + mqttBlock);
     }
 
+    /** Gives each EDIS series its own Core series unless a test maps it explicitly. */
     private void writeMapping(String fileName, String edisId, String direction) throws Exception {
+        writeMapping(fileName, edisId, coreSeriesOf(edisId), direction);
+    }
+
+    private void writeMapping(String fileName, String edisId, UUID coreSeries, String direction)
+            throws Exception {
         Files.createDirectories(tmp.resolve("mappings"));
         Files.writeString(tmp.resolve("mappings/" + fileName), """
                 edisTimeSeriesId: "%s"
                 timeSeriesId: "%s"
                 direction: "%s"
-                """.formatted(edisId, SERIES, direction));
+                """.formatted(edisId, coreSeries, direction));
+    }
+
+    private static UUID coreSeriesOf(String edisId) {
+        return UUID.nameUUIDFromBytes(edisId.getBytes(StandardCharsets.UTF_8));
     }
 }

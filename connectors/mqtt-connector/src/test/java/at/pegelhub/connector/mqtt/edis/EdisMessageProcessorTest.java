@@ -51,6 +51,8 @@ class EdisMessageProcessorTest {
                 "{bad json}",
                 "[]",
                 "{}",
+                PAYLOAD + "garbage",
+                PAYLOAD + PAYLOAD,
                 PAYLOAD.replace("Wasserstand", "Abfluss"),
                 PAYLOAD.replace("\"uuid\":\"edis-series\",", ""),
                 PAYLOAD.replace("edis-series", "unmapped-series"),
