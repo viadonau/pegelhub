@@ -11,11 +11,11 @@ mqtt:
     host: "edis-broker.example.invalid"
     port: 8883
     tls: true
-    # Omit authentication for brokers that allow anonymous clients.
+    # Omit authentication for brokers that accept anonymous clients.
     authentication:
       username: "replace-with-broker-username"
       password: "replace-with-broker-password"
+  # Names the broker's persistent session; keep it stable and unique.
   clientId: "replace-with-stable-unique-client-id"
-  qos: 1
   topics:
     - "edis/replace-with-topic/#"

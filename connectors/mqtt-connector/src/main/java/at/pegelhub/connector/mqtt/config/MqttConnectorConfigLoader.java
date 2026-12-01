@@ -8,8 +8,8 @@ import at.pegelhub.lib.config.MappingDirection;
 import at.pegelhub.lib.config.MappingFilesConfig;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,19 +35,19 @@ public final class MqttConnectorConfigLoader {
     }
 
     /**
-     * Maps EDIS and Core time series one to one: a reading never fans out to several Core series, and two
-     * sensors never overwrite each other's values at the same timestamp.
+     * Maps EDIS and Core time series one to one. A second EDIS series for the same Core series would
+     * overwrite the first one's values at the same timestamp.
      */
     private static Map<String, UUID> indexByEdisId(List<LoadedMapping<EdisMapping>> loadedMappings) {
-        Map<String, UUID> timeSeriesByEdisId = new LinkedHashMap<>();
-        Set<UUID> coreTargets = new HashSet<>();
+        Map<String, UUID> timeSeriesByEdisId = new HashMap<>();
+        Set<UUID> mappedTimeSeries = new HashSet<>();
         for (LoadedMapping<EdisMapping> loaded : loadedMappings) {
             EdisMapping mapping = loaded.value();
             if (timeSeriesByEdisId.putIfAbsent(mapping.edisTimeSeriesId(), mapping.timeSeriesId()) != null) {
-                throw invalid(loaded, "repeats EDIS time series " + mapping.edisTimeSeriesId());
+                throw invalid(loaded, "duplicates EDIS time series " + mapping.edisTimeSeriesId());
             }
-            if (!coreTargets.add(mapping.timeSeriesId())) {
-                throw invalid(loaded, "repeats Core time series " + mapping.timeSeriesId());
+            if (!mappedTimeSeries.add(mapping.timeSeriesId())) {
+                throw invalid(loaded, "duplicates Core time series " + mapping.timeSeriesId());
             }
         }
         return timeSeriesByEdisId;

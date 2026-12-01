@@ -9,8 +9,4 @@ public record MqttConnectorConfig(
         CoreConnection coreConnection,
         MqttConfig mqtt,
         Map<String, UUID> timeSeriesByEdisId
-) {
-    public MqttConnectorConfig {
-        timeSeriesByEdisId = Map.copyOf(timeSeriesByEdisId);
-    }
-}
+) {}

@@ -14,7 +14,7 @@ WORKDIR /app
 
 COPY --from=build /workspace/connectors/mqtt-connector/target/mqtt-connector.jar /app/connector.jar
 COPY --from=build /workspace/connectors/mqtt-connector/target/lib/ /app/lib/
-RUN mkdir -p /app/config /app/data
+RUN mkdir -p /app/config
 
 COPY --chmod=755 docker/java-entrypoint.sh /usr/local/bin/pegelhub-java-entrypoint
 

@@ -3,11 +3,11 @@ package at.pegelhub.connector.mqtt.config;
 import at.pegelhub.lib.config.ConfigValidation;
 
 import java.net.URI;
-import java.net.URISyntaxException;
+import java.util.Objects;
 
 /**
- * Broker address. With {@code tls: true} the connector connects over TLS and verifies the broker
- * hostname. Authentication is optional because brokers may allow anonymous clients.
+ * Broker address. With {@code tls: true} the connection uses TLS and verifies the broker hostname.
+ * Authentication may be omitted for brokers that accept anonymous clients.
  */
 public record MqttServer(
         String host,
@@ -16,26 +16,18 @@ public record MqttServer(
         MqttAuthentication authentication
 ) {
     public MqttServer {
-        host = ConfigValidation.requireText(host, "mqtt.server.host").trim();
+        host = ConfigValidation.requireText(host, "mqtt.server.host");
         port = ConfigValidation.requireTcpPort(port, "mqtt.server.port");
-        tls = tls != null && tls;
-        // Built once here so an invalid host fails at startup, not on the first connect.
-        serverUri(host, port, tls);
+        Objects.requireNonNull(tls, "mqtt.server.tls");
     }
 
+    /** Paho's broker address: {@code ssl://} connects with TLS, {@code tcp://} without. */
     public String serverUri() {
-        return serverUri(host, port, tls);
-    }
-
-    private static String serverUri(String host, int port, boolean tls) {
-        try {
-            URI uri = new URI(tls ? "ssl" : "tcp", null, host, port, null, null, null);
-            if (uri.getHost() == null) {
-                throw new IllegalArgumentException("mqtt.server.host must be a hostname or IP address");
-            }
-            return uri.toString();
-        } catch (URISyntaxException e) {
-            throw new IllegalArgumentException("mqtt.server.host must be a hostname or IP address", e);
+        URI uri = URI.create((tls ? "ssl" : "tcp") + "://" + host + ":" + port);
+        // Such a host, e.g. "my_broker", passes Paho's own checks and fails only when it connects.
+        if (uri.getHost() == null) {
+            throw new IllegalArgumentException("mqtt.server.host is not a valid hostname: " + host);
         }
+        return uri.toString();
     }
 }
