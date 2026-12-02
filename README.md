@@ -130,7 +130,7 @@ flowchart LR
     Browser["Operator browser"] -->|"application and /api requests"| Frontend["Angular dev server / Nginx"]
     Browser <-->|"OIDC with PKCE"| Keycloak["Keycloak"]
     Frontend -->|"/api proxy"| Core["Core HTTP API"]
-    Systems["External and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / TSTP"]
+    Systems["External and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / MQTT / TSTP"]
     Connectors <-->|"authenticated reads and writes"| Core
     Connectors -->|"client-credentials token requests"| Keycloak
     Core --> PostgreSQL["PostgreSQL: metadata"]
