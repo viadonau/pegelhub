@@ -41,7 +41,25 @@ erDiagram
   write authorization.
 - `Connector` is a deployed technical client with a curated type, unique
   Keycloak client ID, and shared lifecycle status. Contacts are not catalog
-  resources.
+  resources. Type `internal` marks a writer that runs inside Core, such as a
+  QA profile; it has no Keycloak client and never writes over HTTP.
+
+## Quality Assurance
+
+- `QualityProfile` has a name, an enabled flag and a `QualityDefinition`: input
+  series, rules, window, interval and an optional output series. Inputs and
+  output measure the same property. The profile writes its output as the
+  internal connector with the same UUID.
+- `QualityRun` is one finished evaluation with a copy of the definition it used.
+  It never changes.
+- `Finding` is evidence that a rule was violated in a run. It never replaces a
+  measurement.
+- `QualityCondition` is a profile's current state (OK, WARN, UNKNOWN or CRIT),
+  saved together with the run it comes from. `ConditionPeriod` is a span of runs
+  with the same state; the open one is the current condition.
+
+See [ADR 0013](../adr/0013-integrate-quality-assurance-into-core.md) and the
+[QA guide](../../core/docs/quality.md).
 
 The observed-property catalog currently contains `water-level` (`cm`),
 `water-temperature` (`Cel`), and `discharge` (`m3/s`). Only water level accepts

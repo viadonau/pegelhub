@@ -1,0 +1,12 @@
+:host {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.ph-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

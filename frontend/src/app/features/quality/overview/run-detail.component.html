@@ -1,0 +1,85 @@
+@let definition = run().definition;
+
+<div class="ph-run">
+  <dl class="ph-run-facts">
+    <div>
+      <dt>Ergebnis</dt>
+      <dd><ph-status [label]="label(run().state)" [tone]="tone(run().state)" /></dd>
+    </div>
+    <div>
+      <dt>Ausgabe</dt>
+      <dd><ph-status [label]="label(run().outputState)" [tone]="tone(run().outputState)" /></dd>
+    </div>
+    <div>
+      <dt>Gestartet</dt>
+      <dd>{{ timestamp(run().startedAt) }}</dd>
+    </div>
+    <div>
+      <dt>Dauer</dt>
+      <dd>{{ duration(run()) }}</dd>
+    </div>
+    <div class="ph-run-fact-wide">
+      <dt>Lauf</dt>
+      <dd class="ph-run-id">{{ run().id }}</dd>
+    </div>
+  </dl>
+
+  @if (run().error; as error) {
+    <ph-message severity="error" [text]="error" />
+  }
+
+  <section class="ph-run-section" aria-label="Geprüfte Konfiguration">
+    <h3>Geprüfte Konfiguration</h3>
+    <dl class="ph-run-facts">
+      <div>
+        <dt>Zeitfenster</dt>
+        <dd>{{ seconds(definition.lookbackSeconds) }}</dd>
+      </div>
+      <div>
+        <dt>Prüfintervall</dt>
+        <dd>{{ seconds(definition.intervalSeconds) }}</dd>
+      </div>
+      <div class="ph-run-fact-wide">
+        <dt>Eingangszeitreihen</dt>
+        <dd><ph-series-links [ids]="definition.inputs" [names]="seriesNames()" /></dd>
+      </div>
+      <div class="ph-run-fact-wide">
+        <dt>Regeln</dt>
+        <dd>
+          <ul class="ph-run-rules">
+            @for (rule of rules(); track rule) {
+              <li>{{ rule }}</li>
+            } @empty {
+              <li>Keine Regel aktiv</li>
+            }
+          </ul>
+        </dd>
+      </div>
+      <div class="ph-run-fact-wide">
+        <dt>Abgeleitete Zielzeitreihe</dt>
+        <dd>
+          @if (definition.output; as output) {
+            <ph-series-links [ids]="[output]" [names]="seriesNames()" />
+          } @else {
+            Keine
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="ph-run-section" aria-label="Befunde">
+    <h3>
+      Befunde <span class="ph-run-count">{{ run().findingCount }}</span>
+    </h3>
+    @if (run().findingCount > 0) {
+      <ph-run-findings
+        [runId]="run().id"
+        [findingCount]="run().findingCount"
+        [seriesNames]="seriesNames()"
+      />
+    } @else {
+      <ph-empty-state icon="pi-check-circle" title="Keine Befunde." />
+    }
+  </section>
+</div>

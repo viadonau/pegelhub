@@ -1,0 +1,91 @@
+@if (ready() && !executionEnabled()) {
+  <ph-message
+    severity="warn"
+    text="QA-Ausführung ist im Server deaktiviert. Profile werden gespeichert, aber nicht ausgewertet."
+  />
+}
+@if (message(); as text) {
+  <ph-message severity="success" [text]="text" />
+}
+@if (!editorOpen() && error(); as text) {
+  <ph-message severity="error" [text]="text" />
+}
+
+<ph-page-section
+  heading="Profile"
+  ariaLabel="QA-Profile"
+  [loading]="loading()"
+  [error]="loadError()"
+>
+  <div ph-section-actions class="ph-profile-actions">
+    <p-button
+      icon="pi pi-refresh"
+      [text]="true"
+      severity="secondary"
+      ariaLabel="Aktualisieren"
+      pTooltip="Aktualisieren"
+      tooltipPosition="top"
+      [disabled]="busy()"
+      (onClick)="reload()"
+    />
+    <input
+      #importInput
+      hidden
+      type="file"
+      accept=".yaml,.yml"
+      (change)="importProfile(importInput)"
+    />
+    <p-button
+      icon="pi pi-upload"
+      label="Importieren"
+      severity="secondary"
+      [outlined]="true"
+      ariaLabel="Profil importieren"
+      [disabled]="!ready() || busy()"
+      (onClick)="importInput.click()"
+    />
+    <p-button
+      icon="pi pi-plus"
+      label="Neues Profil"
+      ariaLabel="Neues Profil"
+      [disabled]="!ready() || busy()"
+      (onClick)="openEditor(null)"
+    />
+  </div>
+
+  @if (profiles().length === 0) {
+    <ph-empty-state
+      icon="pi-sliders-h"
+      title="Noch keine QA-Profile vorhanden."
+      description="Ein Profil legt fest, welche Messreihen mit welchen Regeln geprüft werden."
+    />
+  } @else {
+    <ph-profile-table
+      [profiles]="profiles()"
+      [executionEnabled]="executionEnabled()"
+      [busy]="busy()"
+      (edit)="openEditor($event)"
+      (requestRun)="requestRun($event)"
+      (export)="exportProfile($event)"
+    />
+  }
+</ph-page-section>
+
+<ph-side-panel
+  [open]="editorOpen()"
+  [heading]="editing() ? 'Profil bearbeiten' : 'Neues Profil'"
+  width="min(44rem, 100vw)"
+  (closed)="closeEditor()"
+>
+  @if (editorOpen()) {
+    <ph-profile-editor
+      [profile]="editing()"
+      [timeSeries]="timeSeries()"
+      [metadata]="metadata()"
+      [busy]="busy()"
+      [error]="error()"
+      (submitted)="save($event)"
+      (cancelled)="closeEditor()"
+    />
+  }
+</ph-side-panel>

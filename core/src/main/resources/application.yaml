@@ -35,6 +35,8 @@ pegelhub:
     data-bucket: ${INFLUX_DATA_BUCKET}
     telemetry-bucket: ${INFLUX_TELEMETRY_BUCKET}
     latest-range: ${INFLUX_LATEST_RANGE:72h}
+  quality:
+    enabled: ${PEGELHUB_QUALITY_ENABLED:false}
 
 management:
   server:
@@ -42,7 +44,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,pegelhub
 
 springdoc:
   allowed-locales:

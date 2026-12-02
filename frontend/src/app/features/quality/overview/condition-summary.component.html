@@ -1,0 +1,10 @@
+<ul class="ph-condition-tiles" aria-label="Zustandsübersicht">
+  @for (tile of tiles(); track tile.state) {
+    <li class="ph-condition-tile" [attr.data-tone]="tile.tone" [class.is-zero]="tile.count === 0">
+      <span class="ph-condition-tile-label">
+        <span class="ph-condition-tile-dot" aria-hidden="true"></span>{{ tile.label }}
+      </span>
+      <span class="ph-condition-tile-count">{{ tile.count }}</span>
+    </li>
+  }
+</ul>

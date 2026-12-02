@@ -1,0 +1,21 @@
+// Unencapsulated because the drawer renders its own markup; selectors stay under .ph-side-panel.
+.ph-side-panel.p-drawer {
+  border-left: 1px solid var(--ph-border);
+  background: var(--ph-surface);
+}
+
+.ph-side-panel .p-drawer-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--ph-border);
+}
+
+.ph-side-panel .p-drawer-title {
+  color: var(--ph-text-strong);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ph-side-panel .p-drawer-content {
+  padding: 1.25rem;
+}

@@ -125,13 +125,14 @@ Local-only client-credentials clients:
 These are throwaway local credentials. Never reuse them outside local
 development.
 
-Fresh-realm local browser account:
+Fresh-realm local browser accounts:
 
-| Username | Password | Group | Client |
+| Username | Password | Group or role | Client |
 | --- | --- | --- | --- |
 | `pegel` | `local-dev-passphrase` | `/monitoring-users` | `pegelhub-frontend` |
+| `module-admin` | `local-dev-module-admin-passphrase` | `system:admin` | `pegelhub-frontend` |
 
-This account and password are checked-in, disposable local fixtures. Never
+These accounts and passwords are checked-in, disposable local fixtures. Never
 enable or reuse them in a shared, staging, or production realm.
 
 Fresh local realms enforce the same 12-character password policy and temporary
@@ -181,9 +182,11 @@ The local operator client uses the user actor scope so that client-credentials
 requests made for metadata administration are still treated as operator users:
 its `pegelhub_actor_type` claim is `USER` and it has `system:admin`.
 
-The browser client receives `pegelhub_actor_type: USER` and exactly
-`metadata:read` plus `measurement:read` under
-`resource_access.pegelhub-core-api.roles`. Every caller linked to the Core
+The browser client receives `pegelhub_actor_type: USER` and, under
+`resource_access.pegelhub-core-api.roles`, only those of the roles
+`metadata:read`, `measurement:read` and `system:admin` that the user has. An
+existing realm needs [one change](quality.md#permissions) before it passes on
+`system:admin`. Every caller linked to the Core
 audience scope receives `aud: pegelhub-core-api`, independent of its roles.
 
 ## Core configuration

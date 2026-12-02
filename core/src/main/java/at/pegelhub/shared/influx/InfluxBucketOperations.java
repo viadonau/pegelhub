@@ -3,6 +3,7 @@ package at.pegelhub.shared.influx;
 import com.influxdb.client.InfluxDBClient;
 import com.influxdb.client.WriteApiBlocking;
 import com.influxdb.client.write.Point;
+import com.influxdb.exceptions.InfluxException;
 import com.influxdb.query.FluxTable;
 import com.influxdb.query.FluxRecord;
 
@@ -67,7 +68,8 @@ public final class InfluxBucketOperations {
             return result.join();
         } catch (CompletionException exception) {
             if (exception.getCause() instanceof RuntimeException cause) throw cause;
-            throw exception;
+            // A network failure, which the other operations also report as InfluxException.
+            throw new InfluxException(exception.getCause());
         }
     }
 
