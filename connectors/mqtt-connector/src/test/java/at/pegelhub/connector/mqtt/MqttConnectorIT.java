@@ -30,7 +30,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -48,6 +47,8 @@ class MqttConnectorIT {
                     Transferable.of("listener 1883\nallow_anonymous true\npersistence false\n"),
                     "/mosquitto/config/mosquitto.conf");
     private static final String CORE_SERIES = "00000000-0000-0000-0000-000000000123";
+    /** A series the Core stub refuses, like one that was deactivated in Core. */
+    private static final String REFUSED_SERIES = "00000000-0000-0000-0000-000000000403";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @TempDir
@@ -55,8 +56,18 @@ class MqttConnectorIT {
 
     private final AtomicBoolean coreAvailable = new AtomicBoolean(true);
     private final AtomicInteger writeAttempts = new AtomicInteger();
+    private final AtomicInteger refusedAttempts = new AtomicInteger();
     private final LinkedBlockingQueue<String> acceptedWrites = new LinkedBlockingQueue<>();
     private final LinkedBlockingQueue<String> tokenRequests = new LinkedBlockingQueue<>();
+    private final AtomicInteger brokerConnects = new AtomicInteger();
+    private final AppenderBase<ILoggingEvent> connectCounter = new AppenderBase<>() {
+        @Override
+        protected void append(ILoggingEvent event) {
+            if (event.getFormattedMessage().startsWith("Connected to MQTT broker")) {
+                brokerConnects.incrementAndGet();
+            }
+        }
+    };
     private HttpServer core;
     private MqttClient publisher;
     private String topic;
@@ -74,6 +85,8 @@ class MqttConnectorIT {
 
     @BeforeEach
     void setUp() throws Exception {
+        connectCounter.start();
+        subscriberLog().addAppender(connectCounter);
         startCoreStub();
         String clientId = "edis-in-" + UUID.randomUUID();
         topic = "edis/" + clientId;
@@ -92,6 +105,7 @@ class MqttConnectorIT {
         publisher.disconnect();
         publisher.close();
         core.stop(0);
+        subscriberLog().detachAppender(connectCounter);
     }
 
     @Test
@@ -108,15 +122,28 @@ class MqttConnectorIT {
     }
 
     @Test
-    void brokerRedeliversAMessageAfterAFailedCoreWrite() throws Exception {
+    void keepsMeasurementsInMemoryUntilCoreIsBack() throws Exception {
         startConnector();
         coreAvailable.set(false);
 
         publish(waterLevel("153.0"));
-        await().atMost(Duration.ofSeconds(10)).until(() -> writeAttempts.get() == 1);
+        await().atMost(Duration.ofSeconds(15)).until(() -> writeAttempts.get() == 1);
         coreAvailable.set(true);
 
+        // The next run writes the value from memory. The message was acknowledged, so the connection stayed up.
         assertThat(nextWrite().path("value").asDouble()).isEqualTo(153.0);
+        assertThat(brokerConnects.get()).isOne();
+    }
+
+    @Test
+    void aRefusedTimeSeriesDoesNotHoldBackOthers() throws Exception {
+        startConnector();
+
+        publish(waterLevel("150.0").replace("edis-series", "edis-refused"));
+        publish(waterLevel("153.0"));
+
+        assertThat(nextWrite().path("timeSeriesId").asText()).isEqualTo(CORE_SERIES);
+        assertThat(refusedAttempts.get()).isPositive();
     }
 
     @Test
@@ -147,7 +174,7 @@ class MqttConnectorIT {
     }
 
     @Test
-    void unwritableMessagesDoNotBlockLaterOnes() throws Exception {
+    void skipsMessagesThatCanNeverBeWritten() throws Exception {
         startConnector();
 
         publish("{bad json}");
@@ -161,25 +188,14 @@ class MqttConnectorIT {
 
     /** Starts the connector and waits until it is subscribed, so nothing published later is missed. */
     private void startConnector() throws Exception {
-        CountDownLatch subscribed = new CountDownLatch(1);
-        AppenderBase<ILoggingEvent> log = new AppenderBase<>() {
-            @Override
-            protected void append(ILoggingEvent event) {
-                if (event.getFormattedMessage().startsWith("Connected to MQTT broker")) {
-                    subscribed.countDown();
-                }
-            }
-        };
-        log.start();
-        Logger subscriberLog = (Logger) LoggerFactory.getLogger(MqttSubscriber.class);
-        subscriberLog.addAppender(log);
-        try {
-            connector = ConnectorApplication.start(
-                    new MqttConnectorModule(), ConnectorConfigDirectory.at(config), PegelHubClientFactory.http());
-            assertThat(subscribed.await(15, TimeUnit.SECONDS)).as("connector subscribed").isTrue();
-        } finally {
-            subscriberLog.detachAppender(log);
-        }
+        int connectsBefore = brokerConnects.get();
+        connector = ConnectorApplication.start(
+                new MqttConnectorModule(), ConnectorConfigDirectory.at(config), PegelHubClientFactory.http());
+        await().atMost(Duration.ofSeconds(15)).until(() -> brokerConnects.get() > connectsBefore);
+    }
+
+    private static Logger subscriberLog() {
+        return (Logger) LoggerFactory.getLogger(MqttSubscriber.class);
     }
 
     private void publish(String payload) throws Exception {
@@ -221,11 +237,16 @@ class MqttConnectorIT {
                   topics: ["%s"]
                 """.formatted(coreUrl, coreUrl, BROKER.getHost(), BROKER.getMappedPort(1883), clientId, topic));
         Files.createDirectories(config.resolve("mappings"));
-        Files.writeString(config.resolve("mappings/edis.yaml"), """
-                edisTimeSeriesId: "edis-series"
+        writeMapping("edis-series", CORE_SERIES);
+        writeMapping("edis-refused", REFUSED_SERIES);
+    }
+
+    private void writeMapping(String edisTimeSeriesId, String coreTimeSeriesId) throws Exception {
+        Files.writeString(config.resolve("mappings/" + edisTimeSeriesId + ".yaml"), """
+                edisTimeSeriesId: "%s"
                 timeSeriesId: "%s"
                 direction: "external-to-core"
-                """.formatted(CORE_SERIES));
+                """.formatted(edisTimeSeriesId, coreTimeSeriesId));
     }
 
     private static String brokerUri() {
@@ -245,14 +266,28 @@ class MqttConnectorIT {
         core.createContext("/api/v1/measurements", exchange -> {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             writeAttempts.incrementAndGet();
-            boolean accepted = coreAvailable.get()
-                    && "Bearer core-token".equals(exchange.getRequestHeaders().getFirst("Authorization"));
-            if (accepted) {
+            int status = coreResponse(exchange.getRequestHeaders().getFirst("Authorization"), body);
+            if (status == 204) {
                 acceptedWrites.offer(body);
             }
-            exchange.sendResponseHeaders(accepted ? 204 : 503, -1);
+            exchange.sendResponseHeaders(status, -1);
             exchange.close();
         });
         core.start();
+    }
+
+    /** Answers like Core: 503 while it is down, 403 for the refused series, 204 for an authenticated write. */
+    private int coreResponse(String authorization, String body) {
+        if (!coreAvailable.get()) {
+            return 503;
+        }
+        if (!"Bearer core-token".equals(authorization)) {
+            return 401;
+        }
+        if (body.contains(REFUSED_SERIES)) {
+            refusedAttempts.incrementAndGet();
+            return 403;
+        }
+        return 204;
     }
 }

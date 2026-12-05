@@ -1,6 +1,5 @@
 package at.pegelhub.connector.mqtt.edis;
 
-import at.pegelhub.lib.PegelHubClient;
 import at.pegelhub.lib.model.Measurement;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,41 +10,35 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Translates EDIS water-level messages into Core measurements.
+ * Reads the Core measurement from an EDIS water-level message.
  *
- * <p>Messages that can never be written (malformed, unsupported, or unmapped) are skipped, so the broker
- * does not redeliver them forever. Core write failures are thrown, so the MQTT message stays
- * unacknowledged and the broker delivers it again.
+ * <p>A message that can never be written, because it is malformed, another parameter, unmapped, or not a
+ * valid reading in cm, yields nothing, and the reason is logged.
  */
-public final class EdisMessageProcessor {
+public final class EdisMessageParser {
     private static final String WATER_LEVEL = "Wasserstand";
     private static final String CANONICAL_UNIT = "cm";
-    private static final Logger LOG = LoggerFactory.getLogger(EdisMessageProcessor.class);
+    private static final Logger LOG = LoggerFactory.getLogger(EdisMessageParser.class);
 
     // Each message is one JSON object; anything after it makes the message malformed.
     private final ObjectMapper json = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final Map<String, UUID> timeSeriesByEdisId;
-    private final PegelHubClient core;
 
-    public EdisMessageProcessor(Map<String, UUID> timeSeriesByEdisId, PegelHubClient core) {
+    public EdisMessageParser(Map<String, UUID> timeSeriesByEdisId) {
         this.timeSeriesByEdisId = timeSeriesByEdisId;
-        this.core = core;
     }
 
-    /** Writes the reading to Core, unless the message is skipped. */
-    public void process(byte[] payload) {
-        parse(payload)
-                .flatMap(this::toMeasurement)
-                .ifPresent(this::send);
+    /** Returns the measurement to write, or nothing if the message is skipped. */
+    public Optional<Measurement> parse(byte[] payload) {
+        return readTimeseries(payload).flatMap(this::toMeasurement);
     }
 
-    private Optional<EdisMessage.Timeseries> parse(byte[] payload) {
+    private Optional<EdisMessage.Timeseries> readTimeseries(byte[] payload) {
         EdisMessage message;
         try {
             message = json.readValue(payload, EdisMessage.class);
@@ -101,18 +94,5 @@ public final class EdisMessageProcessor {
         } catch (DateTimeParseException e) {
             return Optional.empty();
         }
-    }
-
-    private void send(Measurement measurement) {
-        try {
-            core.sendMeasurements(List.of(measurement));
-        } catch (RuntimeException e) {
-            // Rethrown so Paho does not acknowledge the message. Paho itself logs only a lost connection.
-            LOG.warn("Core write failed for time series {} at {} ({}); the broker redelivers it after reconnect",
-                    measurement.getTimeSeriesId(), measurement.getObservedAt(), e.toString());
-            throw e;
-        }
-        LOG.debug("Forwarded measurement for Core time series {} at {}",
-                measurement.getTimeSeriesId(), measurement.getObservedAt());
     }
 }

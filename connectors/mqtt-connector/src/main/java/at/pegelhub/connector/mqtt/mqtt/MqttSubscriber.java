@@ -16,12 +16,12 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 
 /**
- * Subscribes to the configured topics and passes each message to a handler, at least once.
+ * Subscribes to the configured topics and passes each message to a handler.
  *
- * <p>The broker keeps a persistent session for the client id, and a message is acknowledged only after
- * the handler returns. If the handler throws, Paho closes the connection without acknowledging, and the
- * broker redelivers the message after the next connect. Subscriptions use QoS 1: QoS 2 would need Paho
- * state that survives a restart, but the connector runner mounts no writable volume.
+ * <p>The broker keeps a persistent session for the client id, so messages published while the connector
+ * is stopped arrive after the next connect. A message is acknowledged when the handler returns.
+ * Subscriptions use QoS 1: QoS 2 would need Paho state that survives a restart, but the connector runner
+ * mounts no writable volume.
  *
  * <p>Retained messages are skipped. Every subscribe makes the broker replay them, and a replay could
  * overwrite a newer correction at the same timestamp. New readings arrive through the persistent session.
@@ -33,7 +33,7 @@ public final class MqttSubscriber implements AutoCloseable {
     private static final int REFUSED = 0x80;
     /** For connecting and subscribing; by default Paho waits forever. */
     private static final long OPERATION_TIMEOUT_MILLIS = 30_000;
-    /** How long shutdown waits for the Core write in progress; an unfinished one is redelivered. */
+    /** How long shutdown waits for a message that is still being handled. */
     private static final long DISCONNECT_QUIESCE_MILLIS = 1_000;
 
     private final MqttConfig config;
@@ -66,7 +66,7 @@ public final class MqttSubscriber implements AutoCloseable {
             client.connect(connectOptions());
             subscribe();
         } catch (Exception e) {
-            // Any failure: a client left connected but not subscribed would never be retried.
+            // Catch everything: a client left connected but not subscribed would look healthy and never retry.
             LOG.warn("MQTT connection to {} failed ({}); retrying", client.getServerURI(), e.toString());
             abortConnection();
         }
@@ -142,8 +142,7 @@ public final class MqttSubscriber implements AutoCloseable {
 
         @Override
         public void connectionLost(Throwable cause) {
-            LOG.warn("MQTT connection lost ({}); unacknowledged messages are redelivered after reconnect",
-                    cause.toString());
+            LOG.warn("MQTT connection lost ({}); reconnecting", cause.toString());
         }
 
         @Override

@@ -18,6 +18,7 @@ public record MqttServer(
     public MqttServer {
         host = ConfigValidation.requireText(host, "mqtt.server.host");
         port = ConfigValidation.requireTcpPort(port, "mqtt.server.port");
+        // A Boolean, so a missing setting fails instead of defaulting to an unencrypted connection.
         Objects.requireNonNull(tls, "mqtt.server.tls");
     }
 
