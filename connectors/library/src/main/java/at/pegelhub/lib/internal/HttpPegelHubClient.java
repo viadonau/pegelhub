@@ -337,13 +337,12 @@ public class HttpPegelHubClient implements PegelHubClient {
             var entity = HttpEntities.create(json);
             http.setEntity(entity);
 
-            boolean result = client.<Boolean>execute(http, response -> {
+            int status = client.execute(http, response -> {
                 EntityUtils.consume(response.getEntity());
-                return response.getCode() == HttpStatus.SC_OK
-                        || response.getCode() == HttpStatus.SC_NO_CONTENT;
+                return response.getCode();
             });
-            if (!result) {
-                throw new RuntimeException("Invalid request");
+            if (status != HttpStatus.SC_OK && status != HttpStatus.SC_NO_CONTENT) {
+                throw new IOException("Core measurement write failed with status: " + status);
             }
         } catch (Exception e) {
             throw new RuntimeException(e);

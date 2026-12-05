@@ -7,12 +7,14 @@ import java.util.Locale;
 
 import static java.util.Objects.requireNonNull;
 
+/** The kind of connector. The database check {@code ck_connector_type} must allow every value. */
 public enum ConnectorType {
     FTP("ftp"),
     TSTP("tstp"),
     IEC("iec"),
     ICC("icc"),
     MA("ma"),
+    MQTT("mqtt"),
     OTHER("other"),
     /** Runs inside Core, such as a QA profile; it has no Keycloak client and never writes over HTTP. */
     INTERNAL("internal");

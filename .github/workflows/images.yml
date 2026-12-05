@@ -89,6 +89,8 @@ jobs:
             platform: linux/amd64,linux/arm64/v8
           - connector: ma-connector
             platform: linux/arm64/v8
+          - connector: mqtt-connector
+            platform: linux/amd64,linux/arm64/v8
           - connector: tstp-connector
             platform: linux/amd64,linux/arm64/v8
 
