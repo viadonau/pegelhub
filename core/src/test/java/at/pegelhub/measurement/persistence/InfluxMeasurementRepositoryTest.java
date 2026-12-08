@@ -216,6 +216,27 @@ final class InfluxMeasurementRepositoryTest extends InfluxIntegrationTestBase {
     }
 
     @Test
+    void completeWindowReadReturnsEveryRowOrFails() {
+        TimeSeriesId id = new TimeSeriesId(UUID.randomUUID());
+        ConnectorId writerA = new ConnectorId(UUID.randomUUID());
+        ConnectorId writerB = new ConnectorId(UUID.randomUUID());
+        Instant from = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
+        var window = new MeasurementWindow(from, from.plusSeconds(60), null);
+        repository.storeMeasurements(List.of(
+                new Measurement(id, from.minusMillis(1), from, 17, writerA),
+                new Measurement(id, from, from, 18, writerA),
+                new Measurement(id, from, from, 19, writerB),
+                new Measurement(id, from.plusSeconds(60), from, 20, writerA)));
+
+        assertThat(repository.listCompleteWindow(id, window, 2))
+                .extracting(MeasurementReadRow::value).containsExactlyInAnyOrder(18.0, 19.0);
+        assertThatThrownBy(() -> repository.listCompleteWindow(id, window, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("query exceeds");
+        assertThat(repository.listCompleteWindow(new TimeSeriesId(UUID.randomUUID()), window, 0)).isEmpty();
+    }
+
+    @Test
     void intervalObservationReadIsSingleBoundedInputWithReplayIdentity() {
         TimeSeriesId id = new TimeSeriesId(UUID.randomUUID());
         ConnectorId writerA = new ConnectorId(UUID.randomUUID());

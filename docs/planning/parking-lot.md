@@ -15,6 +15,16 @@ Loose project memory for work that should not interrupt the current slice. Keep 
 
 - API response shape cleanup
   Standardize response conventions, especially measurement reads, so the API stops exposing domain-ish wrappers accidentally.
+  QA returns its domain records directly; give it response records and document its error responses with `@ApiResponses`.
+
+- Frontend consistency
+  Put every table on `ph-data-grid`; add shared components for fact lists (`dl`), form fields and tabs (PrimeNG Tabs); keep feature SCSS to layout.
+
+- QA profile editor
+  Restructure the form into nested reactive groups with validators and per-field errors, add a duration input with a unit, and show the parser's detail in YAML import errors. Move to signal forms once they are stable; they are experimental in Angular 21.2.
+
+- Series labels
+  Use one shared series-label helper. The QA profile options show the raw `observedProperty`, although `observedPropertyLabel()` exists.
 
 - Request DTO Bean Validation
   Replace constructor-only checks and hand-authored OpenAPI requiredness with Jakarta Bean Validation (`@NotNull`, `@NotBlank`, `@Size`, and nested `@Valid`) at controller boundaries, then let Springdoc derive required and nullable request-schema constraints from the enforced runtime contract.

@@ -20,3 +20,10 @@ logging:
   level:
     com.github.dockerjava: WARN
     org.testcontainers: INFO
+
+# This file replaces the main application.yaml on the test classpath; mirror its exposure.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,pegelhub

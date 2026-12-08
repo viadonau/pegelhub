@@ -1,0 +1,36 @@
+<ph-table-frame>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Profil</th>
+        <th scope="col">Gestartet</th>
+        <th scope="col">Ergebnis</th>
+        <th scope="col" class="ph-cell-numeric">Befunde</th>
+        <th scope="col">Ausgabe</th>
+        <th scope="col"><span class="ph-visually-hidden">Aktion</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (run of runs(); track run.id) {
+        <tr class="is-interactive" (click)="open.emit(run)">
+          <td class="ph-cell-primary">{{ run.profileName }}</td>
+          <td data-label="Gestartet" class="ph-cell-nowrap">{{ timestamp(run.startedAt) }}</td>
+          <td data-label="Ergebnis">
+            <ph-status [label]="label(run.state)" [tone]="tone(run.state)" />
+          </td>
+          <td data-label="Befunde" class="ph-cell-numeric">{{ run.findingCount }}</td>
+          <td data-label="Ausgabe" class="ph-cell-muted">{{ label(run.outputState) }}</td>
+          <td class="ph-cell-actions" (click)="$event.stopPropagation()">
+            <p-button
+              icon="pi pi-chevron-right"
+              [text]="true"
+              severity="secondary"
+              ariaLabel="Prüflauf öffnen"
+              (onClick)="open.emit(run)"
+            />
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ph-table-frame>

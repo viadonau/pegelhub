@@ -1,0 +1,182 @@
+<form
+  class="ph-profile-editor"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  aria-label="QA-Profil bearbeiten"
+>
+  <section class="ph-profile-editor-section">
+    <h3>Allgemein</h3>
+    <div class="ph-field">
+      <label for="profile-name">Name</label>
+      <input pInputText id="profile-name" formControlName="name" maxlength="200" required />
+    </div>
+    <div class="ph-switch-field">
+      <p-toggleswitch inputId="profile-enabled" formControlName="enabled" />
+      <label for="profile-enabled">
+        Profil aktiv
+        <span>Aktive Profile werden im Prüfintervall ausgewertet und überwacht.</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="ph-profile-editor-section">
+    <h3>Eingang und Ausgabe</h3>
+    <div class="ph-field">
+      <label for="profile-inputs">Eingangszeitreihen</label>
+      <p-multiselect
+        class="ph-profile-inputs"
+        inputId="profile-inputs"
+        formControlName="inputs"
+        [options]="inputOptions()"
+        optionLabel="label"
+        optionValue="id"
+        [filter]="true"
+        display="chip"
+        appendTo="body"
+        placeholder="Zeitreihen auswählen"
+      />
+    </div>
+    <div class="ph-field">
+      <label for="profile-output">Abgeleitete Zielzeitreihe (optional)</label>
+      <p-select
+        inputId="profile-output"
+        formControlName="output"
+        [options]="outputOptions()"
+        optionLabel="label"
+        optionValue="id"
+        [filter]="true"
+        [showClear]="true"
+        appendTo="body"
+        placeholder="Keine Ausgabe"
+      />
+      <p class="ph-field-hint">
+        Erhält den Mittelwert der Eingangszeitreihen, wenn alle gleichzeitig messen und keine Regel
+        anschlägt. Sie darf keine Messwerte einer anderen Quelle enthalten.
+      </p>
+    </div>
+  </section>
+
+  <section class="ph-profile-editor-section">
+    <h3>Zeitplan</h3>
+    <div class="ph-field-row">
+      <div class="ph-field">
+        <label for="profile-lookback">Zeitfenster (Sekunden)</label>
+        <input
+          pInputText
+          id="profile-lookback"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="lookbackSeconds"
+        />
+        <p class="ph-field-hint">{{ lookbackHint() }}</p>
+      </div>
+      <div class="ph-field">
+        <label for="profile-interval">Prüfintervall (Sekunden)</label>
+        <input
+          pInputText
+          id="profile-interval"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="intervalSeconds"
+        />
+        <p class="ph-field-hint">{{ intervalHint() }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ph-profile-editor-section">
+    <h3>Regeln</h3>
+    <ph-rule-card
+      title="Wertebereich"
+      description="Meldet jeden Wert außerhalb von Minimum und Maximum."
+      [enabled]="form.controls.rangeEnabled"
+    >
+      <div class="ph-field">
+        <label for="profile-min">Minimum{{ unit() }}</label>
+        <input pInputText id="profile-min" type="number" step="any" formControlName="min" />
+      </div>
+      <div class="ph-field">
+        <label for="profile-max">Maximum{{ unit() }}</label>
+        <input pInputText id="profile-max" type="number" step="any" formControlName="max" />
+      </div>
+    </ph-rule-card>
+
+    <ph-rule-card
+      title="Sprung"
+      description="Meldet den ersten Sprung zwischen zwei aufeinanderfolgenden Werten, der größer als erlaubt ist."
+      [enabled]="form.controls.jumpEnabled"
+    >
+      <div class="ph-field">
+        <label for="profile-jump">Maximale Änderung{{ unit() }}</label>
+        <input
+          pInputText
+          id="profile-jump"
+          type="number"
+          min="0"
+          step="any"
+          formControlName="jump"
+        />
+      </div>
+    </ph-rule-card>
+
+    <ph-rule-card
+      title="Stillstand"
+      description="Warnt, wenn sich ein Wert länger als angegeben nicht verändert."
+      [enabled]="form.controls.frozenEnabled"
+    >
+      <div class="ph-field">
+        <label for="profile-frozen">Unveränderte Dauer (Sekunden)</label>
+        <input
+          pInputText
+          id="profile-frozen"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="frozen"
+        />
+      </div>
+    </ph-rule-card>
+
+    <ph-rule-card
+      title="Abweichung"
+      description="Meldet zeitgleiche Werte verschiedener Eingangszeitreihen, die weiter als erlaubt auseinanderliegen."
+      [enabled]="form.controls.deviationEnabled"
+    >
+      <div class="ph-field">
+        <label for="profile-deviation">Maximale Abweichung{{ unit() }}</label>
+        <input
+          pInputText
+          id="profile-deviation"
+          type="number"
+          min="0"
+          step="any"
+          formControlName="deviation"
+        />
+      </div>
+    </ph-rule-card>
+  </section>
+
+  @if (message(); as text) {
+    <ph-message severity="error" [text]="text" />
+  }
+
+  <div class="ph-profile-editor-actions">
+    <p-button
+      type="button"
+      label="Abbrechen"
+      severity="secondary"
+      [text]="true"
+      [disabled]="busy()"
+      (onClick)="cancelled.emit()"
+    />
+    <p-button
+      type="submit"
+      label="Speichern"
+      ariaLabel="Speichern"
+      icon="pi pi-check"
+      [loading]="busy()"
+    />
+  </div>
+</form>

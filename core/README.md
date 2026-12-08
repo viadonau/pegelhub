@@ -19,6 +19,7 @@ covers Core development, configuration, API access, and verification.
 | Monitoring | Operator read models combining metadata and latest measurements at `/api/v1/monitoring/time-series` |
 | Connector access | Keycloak client identity registration and explicit station/time-series read grants |
 | Telemetry | Ingestion and queries for connector diagnostics, separately from hydrological measurements |
+| Quality assurance | Optional, advisory checks of time series; site monitoring reads their conditions through `/actuator/pegelhub` on the management port. See the [QA guide](docs/quality.md) |
 
 The metadata hierarchy is `StationOwner -> Station -> MeasuringPoint ->
 TimeSeries`. A time series identifies an observed property and may assign one
@@ -151,6 +152,7 @@ derives them from `core/.env`:
 | `INFLUX_DATA_BUCKET` | Measurement bucket |
 | `INFLUX_TELEMETRY_BUCKET` | Technical telemetry bucket |
 | `INFLUX_LATEST_RANGE` | Default latest-telemetry search range; defaults to `72h` |
+| `PEGELHUB_QUALITY_ENABLED` | Switches [quality assurance](docs/quality.md) on; defaults to `false` |
 
 Bucket retention is reconciled by the Compose setup service with
 `INFLUX_DATA_RETENTION` and `INFLUX_TELEMETRY_RETENTION`. Read
@@ -162,8 +164,9 @@ Flyway owns the PostgreSQL metadata schema through the ordered migrations in
 [`src/main/resources/db/migration/`](src/main/resources/db/migration/).
 `V1__initial_metadata_schema.sql` creates the current metadata model;
 `V2__litres_per_second_representation.sql` extends the discharge representation
-constraint. Hibernate uses `ddl-auto: validate` and does not create or update
-the schema.
+constraint. `V3__internal_connectors.sql` adds the connector type `internal`, and
+`V4__quality.sql` creates the [quality assurance tables](docs/quality.md#storage). Hibernate uses
+`ddl-auto: validate` and does not create or update the schema.
 
 The current metadata model replaced the legacy schema with a clean baseline.
 Do not apply that baseline to a data-bearing legacy database without a migration
@@ -238,11 +241,11 @@ The runtime role values are:
 | `measurement:write` | Submit measurements as an active, registered `CLIENT` connector with source ownership |
 | `telemetry:read` | Read technical telemetry as a `USER` actor |
 | `telemetry:write` | Submit technical telemetry as an active, registered `CLIENT` connector |
-| `system:admin` | Register connector identities as a `USER`, access protected actuator routes, and use the explicit route-specific fallbacks |
+| `system:admin` | Register connector identities and configure quality profiles as a `USER`, access protected actuator routes, and use the explicit route-specific fallbacks |
 
 Tokens identify the actor through `pegelhub_actor_type` (`USER` or `CLIENT`).
-Monitoring reads require a `USER` actor with both `metadata:read` and
-`measurement:read`, or a `USER` with `system:admin`. Metadata and telemetry reads
+Monitoring reads and quality results require a `USER` actor with both
+`metadata:read` and `measurement:read`, or a `USER` with `system:admin`. Metadata and telemetry reads
 are not available to connector actors, even if they carry the corresponding
 read role.
 

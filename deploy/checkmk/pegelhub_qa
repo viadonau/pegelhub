@@ -1,0 +1,26 @@
+#!/bin/sh
+# Checkmk local check for PegelHub QA conditions (status contract pegelhub-status/1).
+# Install on the PegelHub host in the agent's local-check directory, usually
+# /usr/lib/check_mk_agent/local/, and make it executable. The agent needs the Docker CLI.
+# Set PEGELHUB_COMPOSE_PROJECT when more than one PegelHub stack runs on the host.
+PEGELHUB_COMPOSE_PROJECT=${PEGELHUB_COMPOSE_PROJECT:-}
+
+if [ -n "$PEGELHUB_COMPOSE_PROJECT" ]; then
+  set -- --filter "label=com.docker.compose.project=$PEGELHUB_COMPOSE_PROJECT"
+fi
+
+containers=$(docker ps -q --filter "label=com.docker.compose.service=core-app" "$@" 2>/dev/null)
+count=$(printf '%s' "$containers" | grep -c .)
+if [ "$count" -ne 1 ]; then
+  echo "2 \"PegelHub QA\" - Kein eindeutiger laufender PegelHub-Core-Container (gefunden: $count)"
+  exit 0
+fi
+
+# The management port is not published; read it from inside the container, as its health check does.
+if ! output=$(docker exec "$containers" sh -c \
+    'curl -fsS --max-time 10 "http://localhost:${MANAGEMENT_PORT:-8081}/actuator/pegelhub/checkmk"' 2>/dev/null); then
+  echo "2 \"PegelHub QA\" - PegelHub-Core-Statusendpunkt nicht erreichbar"
+  exit 0
+fi
+
+printf '%s\n' "$output"

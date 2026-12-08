@@ -1,0 +1,31 @@
+<ph-content-state [loading]="loading()" [error]="error()">
+  <ul class="ph-finding-list">
+    @for (finding of findings(); track $index) {
+      <li class="ph-finding">
+        <div class="ph-finding-head">
+          <ph-status [label]="label(finding.rule)" [tone]="tone(finding.rule)" />
+          @if (finding.observedAt; as observedAt) {
+            <span class="ph-finding-time">{{ timestamp(observedAt) }}</span>
+          }
+        </div>
+        <p class="ph-finding-message">{{ finding.message }}</p>
+        @if (evidence(finding.evidence); as text) {
+          <p class="ph-finding-evidence">{{ text }}</p>
+        }
+        <ph-series-links [ids]="finding.timeSeriesIds" [names]="seriesNames()" />
+      </li>
+    }
+  </ul>
+
+  @if (findingCount() > storedCount()) {
+    <p class="ph-finding-note">
+      Gespeichert sind die ersten {{ storedCount() }} von {{ findingCount() }} Befunden.
+    </p>
+  }
+  <ph-pager
+    [offset]="offset()"
+    [limit]="pageSize"
+    [total]="storedCount()"
+    (pageChange)="offset.set($event)"
+  />
+</ph-content-state>

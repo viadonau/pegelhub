@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ph-profile-editor {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.ph-profile-editor-section {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.ph-profile-editor-section h3 {
+  margin: 0;
+  color: var(--ph-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ph-field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.ph-field label {
+  color: var(--ph-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ph-field input,
+.ph-field p-select,
+.ph-field p-multiselect {
+  width: 100%;
+  min-width: 0;
+}
+
+// Long series labels wrap instead of being cut off.
+:host ::ng-deep .ph-profile-inputs .p-multiselect-label {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+:host ::ng-deep .ph-profile-inputs .p-multiselect-chip-item {
+  max-width: 100%;
+}
+
+:host ::ng-deep .ph-profile-inputs .p-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ph-field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.875rem 1rem;
+}
+
+.ph-field-hint {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--ph-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.ph-switch-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ph-switch-field label {
+  display: grid;
+  gap: 0.125rem;
+  color: var(--ph-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ph-switch-field label span {
+  color: var(--ph-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+// Keeps saving reachable while the rules scroll by.
+.ph-profile-editor-actions {
+  position: sticky;
+  bottom: -1.25rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-inline: -1.25rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--ph-border);
+  background: var(--ph-surface);
+}

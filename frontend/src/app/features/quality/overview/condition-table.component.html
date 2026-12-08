@@ -1,0 +1,31 @@
+<ph-table-frame>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Profil</th>
+        <th scope="col">Zustand</th>
+        <th scope="col">Seit</th>
+        <th scope="col">Zusammenfassung</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (profile of conditions(); track profile.profileId) {
+        @let condition = profile.condition;
+        <tr>
+          <td class="ph-cell-primary">{{ profile.name }}</td>
+          <td data-label="Zustand">
+            <ph-status [label]="label(condition.state)" [tone]="tone(condition.state)" />
+          </td>
+          <td data-label="Seit" class="ph-cell-nowrap">
+            @if (condition.since; as since) {
+              <span [title]="timestamp(since)">{{ age(since) }}</span>
+            } @else {
+              –
+            }
+          </td>
+          <td data-label="Zusammenfassung" class="ph-cell-muted">{{ condition.summary }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ph-table-frame>

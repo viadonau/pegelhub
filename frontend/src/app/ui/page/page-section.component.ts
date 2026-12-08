@@ -9,6 +9,8 @@ import { PhContentStateComponent } from '../content-state/content-state.componen
   styleUrl: './page-section.component.scss',
 })
 export class PhPageSectionComponent {
+  /** Optional visible title; actions projected with `ph-section-actions` sit beside it. */
+  readonly heading = input<string>();
   readonly ariaLabel = input<string>();
   readonly loading = input(false);
   readonly error = input<string | null | undefined>(null);

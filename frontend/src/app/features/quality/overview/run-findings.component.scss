@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ph-finding-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ph-border);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.ph-finding {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  background: var(--ph-surface);
+}
+
+.ph-finding + .ph-finding {
+  border-top: 1px solid var(--ph-border);
+}
+
+.ph-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ph-finding-time {
+  color: var(--ph-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-finding p {
+  margin: 0;
+}
+
+.ph-finding-message {
+  color: var(--ph-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ph-finding-evidence {
+  color: var(--ph-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-finding-note {
+  margin: 0.75rem 0 0;
+  color: var(--ph-text-muted);
+  font-size: 0.8125rem;
+}
+
+ph-pager {
+  margin-top: 0.75rem;
+}

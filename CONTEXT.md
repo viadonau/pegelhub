@@ -8,6 +8,18 @@ PegelHub models hydrological stations, physical measuring points within those st
 A technical client that authenticates with PegelHub and exchanges station data through a specific protocol or integration.
 _Avoid_: Supplier, Taker, API key
 
+**Internal connector**:
+A connector of type `internal` that writes from inside Core, such as a QA profile with its derived series. It has no Keycloak client and never writes over HTTP; it stands in for a shared source model.
+_Avoid_: Internal producer
+
+**Data hub**:
+The Core packages that store and serve metadata and measurements: stations, measuring points, time series, measurements, connectors, access and security.
+_Avoid_: Core module, feature
+
+**Module**:
+An optional function module inside Core (German: Funktionsmodul) under `at.pegelhub.modules`, such as quality assurance. It builds on the data hub only through its application interfaces; the data hub never depends on it.
+_Avoid_: Plugin, addon; not a name for data-hub packages
+
 **StationOwner**:
 The organization or responsibility holder for one or more stations.
 _Avoid_: Contact, operator, owner contact
@@ -37,6 +49,27 @@ This interpretation does not establish whether the source is healthy.
 The portion of an interval covered by retained Measurements under the step
 interpretation. A complete mean requires support for the entire interval; support alone
 does not certify data quality. See `docs/adr/0012-step-weighted-interval-means.md`.
+
+**QA profile**:
+A named, advisory quality check: its input TimeSeries, rules, window and interval,
+and optionally an output TimeSeries. QA never blocks ingestion or reads.
+_Avoid_: QA module, validation job
+
+**Input**:
+A TimeSeries that a QA profile reads. The source of a TimeSeries is the Connector
+that writes it.
+_Avoid_: Source, for a QA profile's TimeSeries
+
+**Finding**:
+Evidence that one QA rule was violated in a run, such as a value out of range. A
+Finding never replaces or corrects a Measurement.
+_Avoid_: Alarm, error
+
+**Condition**:
+A QA profile's current state (OK, WARN, UNKNOWN or CRIT), derived from its latest
+run. It is what monitoring reads, and it changes once per problem rather than once
+per run. See `docs/adr/0013-integrate-quality-assurance-into-core.md`.
+_Avoid_: Notification, incident
 
 **Read access**:
  An explicit Connector-to-Station or Connector-to-TimeSeries read relation. A source assignment, not a grant, authorizes measurement writes.

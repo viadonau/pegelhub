@@ -1,0 +1,137 @@
+:host {
+  display: block;
+  position: relative;
+  z-index: 2;
+}
+
+.ph-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  min-height: 4rem;
+  padding: 0.625rem 1.25rem;
+  border-bottom: 1px solid var(--ph-border);
+  background: var(--ph-surface);
+}
+
+.ph-brand-lockup,
+.ph-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ph-brand-lockup {
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.ph-brand {
+  border-radius: var(--p-border-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ph-brand:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 4px;
+}
+
+.ph-brand-logo {
+  display: block;
+  width: auto;
+  height: 2.625rem;
+  filter: var(--ph-logo-filter);
+  user-select: none;
+}
+
+.ph-brand-partners {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 2.625rem;
+  padding-inline-start: 0.875rem;
+  border-left: 1px solid var(--ph-border);
+}
+
+.ph-partner-logo {
+  display: block;
+  width: auto;
+  height: 1.25rem;
+  object-fit: contain;
+  user-select: none;
+}
+
+.ph-partner-logo.is-dhk {
+  box-sizing: content-box;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--p-border-radius-sm);
+  background: #fff;
+}
+
+.ph-header-nav {
+  justify-self: start;
+}
+
+.ph-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:host ::ng-deep .ph-theme-toggle .p-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--p-border-radius-md);
+  color: var(--ph-text-muted);
+}
+
+:host ::ng-deep .ph-theme-toggle .p-button:hover {
+  border-color: var(--ph-border);
+  background: var(--ph-surface-muted);
+  color: var(--ph-text);
+}
+
+@media (width < 56rem) {
+  .ph-brand-lockup {
+    gap: 0.625rem;
+  }
+
+  .ph-brand-partners {
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding-inline-start: 0.625rem;
+  }
+
+  .ph-partner-logo {
+    height: 0.8125rem;
+  }
+}
+
+// The navigation moves below brand and actions, still inside the header.
+@media (width < 48rem) {
+  .ph-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 1rem;
+  }
+
+  .ph-header-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+}
+
+@media (width < 40rem) {
+  .ph-brand-logo {
+    height: 2rem;
+  }
+}
+
+@media (width < 22.25rem) {
+  .ph-brand-partners {
+    display: none;
+  }
+}
