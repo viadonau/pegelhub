@@ -11,7 +11,7 @@ measurements. It connects field and data systems to a shared HTTP API, stores
 station metadata and time-series measurements, and provides an authenticated
 web interface for viewing current readings and historical data.
 
-This repository contains the Core API, five protocol-specific connectors, the
+This repository contains the Core API, six protocol-specific connectors, the
 Angular frontend, an optional return-series watchdog, and the tooling to build,
 test, and deploy them. Each application runs independently; this is not a single
 executable or container.
@@ -20,9 +20,9 @@ executable or container.
 
 - **Organize measurement data:** manage station owners, stations, measuring
   points, time series, and connector access through the Core API.
-- **Exchange measurements:** import FTP files and Revolution Pi process-image
-  values, transfer data between Core instances, and integrate IEC 60870-5-104
-  and TSTP systems.
+- **Exchange measurements:** import FTP files, Revolution Pi process-image
+  values, and EDIS water levels over MQTT, transfer data between Core instances,
+  and integrate IEC 60870-5-104 and TSTP systems.
 - **Monitor time series:** browse a German-language overview and inspect
   individual series with metadata, latest readings, aligned time-weighted mean
   charts, and bounded raw-value inspection.
@@ -130,7 +130,7 @@ flowchart LR
     Browser["Operator browser"] -->|"application and /api requests"| Frontend["Angular dev server / Nginx"]
     Browser <-->|"OIDC with PKCE"| Keycloak["Keycloak"]
     Frontend -->|"/api proxy"| Core["Core HTTP API"]
-    Systems["External and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / TSTP"]
+    Systems["External and field systems"] ---|"protocol adapters"| Connectors["FTP / ICC / IEC / mA / MQTT / TSTP"]
     Connectors <-->|"authenticated reads and writes"| Core
     Connectors -->|"client-credentials token requests"| Keycloak
     Core --> PostgreSQL["PostgreSQL: metadata"]
@@ -161,6 +161,7 @@ independent, read-only process, not another ingestion connector.
 | [ICC connector](connectors/icc-connector/README.md) | Transfer measurements between Core instances |
 | [IEC connector](connectors/iec-connector/README.md) | Exchange measurements with IEC 60870-5-104 systems |
 | [mA connector](connectors/ma-connector/README.md) | Read raw process-image values on Revolution Pi hardware |
+| [MQTT connector](connectors/mqtt-connector/README.md) | Subscribe to EDIS water levels on an MQTT broker |
 | [TSTP connector](connectors/tstp-connector/README.md) | Exchange measurements through the TSTP HTTP protocol |
 | [Watchdog](tools/e2e-watchdog/README.md) | Return-series freshness monitoring; [isolated two-Core test lab](tools/e2e-watchdog/lab/README.md) |
 | [Single-host deployment](deploy/single-host/README.md) | Platform ingress, TLS, deployment, smoke checks, and rollback |
@@ -254,7 +255,7 @@ permissions, and administrative exceptions.
 
 ## Delivery Model
 
-- [Images](.github/workflows/images.yml) publishes Core and the five connector
+- [Images](.github/workflows/images.yml) publishes Core and the six connector
   images. Eligible staging runs deploy Core, then the staging FTP connector;
   the other connector images are published without automatic deployment.
 - [Frontend Delivery](.github/workflows/frontend-delivery.yml) builds,

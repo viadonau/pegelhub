@@ -13,6 +13,7 @@ Connectors:
   icc-connector
   iec-connector
   ma-connector
+  mqtt-connector
   tstp-connector
 
 Examples:
@@ -35,7 +36,7 @@ connector="$1"
 shift
 
 case "$connector" in
-  ftp-connector|icc-connector|iec-connector|ma-connector|tstp-connector)
+  ftp-connector|icc-connector|iec-connector|ma-connector|mqtt-connector|tstp-connector)
     ;;
   -h|--help|help)
     usage
