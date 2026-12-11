@@ -58,6 +58,7 @@ starting the container:
 - [ICC connector](../../connectors/icc-connector/README.md)
 - [IEC 60870-5-104 connector](../../connectors/iec-connector/README.md)
 - [mA connector](../../connectors/ma-connector/README.md)
+- [MQTT connector](../../connectors/mqtt-connector/README.md)
 - [TSTP connector](../../connectors/tstp-connector/README.md)
 
 Keep protocol credentials and the enrolled connector's client credentials in

@@ -1,0 +1,4 @@
+# timeseries.uuid of the EDIS series
+edisTimeSeriesId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+timeSeriesId: "11111111-1111-1111-1111-111111111111"
+direction: "external-to-core"
