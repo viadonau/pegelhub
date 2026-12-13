@@ -1,0 +1,24 @@
+core:
+  baseUrl: "http://core.example.invalid:8080/"
+  authentication:
+    tokenUrl: "https://identity.example.invalid/realms/pegelhub/protocol/openid-connect/token"
+    clientId: "replace-with-connector-client-id"
+    clientSecret: "replace-with-connector-client-secret"
+# How often the received measurements are sent to Core.
+polling:
+  interval: "10s"
+mappings:
+  directory: "mappings"
+mqtt:
+  server:
+    host: "edis-broker.example.invalid"
+    port: 8883
+    tls: true
+    # Omit authentication for brokers that accept anonymous clients.
+    authentication:
+      username: "replace-with-broker-username"
+      password: "replace-with-broker-password"
+  # Names the broker's persistent session; keep it stable and unique.
+  clientId: "replace-with-stable-unique-client-id"
+  topics:
+    - "edis/replace-with-topic/#"

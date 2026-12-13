@@ -162,8 +162,8 @@ Flyway owns the PostgreSQL metadata schema through the ordered migrations in
 [`src/main/resources/db/migration/`](src/main/resources/db/migration/).
 `V1__initial_metadata_schema.sql` creates the current metadata model;
 `V2__litres_per_second_representation.sql` extends the discharge representation
-constraint. Hibernate uses `ddl-auto: validate` and does not create or update
-the schema.
+constraint. `V3__mqtt_connector_type.sql` adds the connector type `mqtt`.
+Hibernate uses `ddl-auto: validate` and does not create or update the schema.
 
 The current metadata model replaced the legacy schema with a clean baseline.
 Do not apply that baseline to a data-bearing legacy database without a migration

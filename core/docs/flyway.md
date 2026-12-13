@@ -3,7 +3,8 @@
 Core owns the PostgreSQL metadata schema through the ordered migrations in
 `src/main/resources/db/migration/`. `V1__initial_metadata_schema.sql` creates
 the current metadata model; `V2__litres_per_second_representation.sql` extends
-the discharge source-representation constraint. Hibernate runs with
+the discharge source-representation constraint; `V3__mqtt_connector_type.sql`
+adds the connector type `mqtt`. Hibernate runs with
 `ddl-auto=validate`; it never creates or updates metadata tables.
 
 The current metadata model introduced a clean baseline in place of the legacy

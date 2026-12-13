@@ -1,6 +1,6 @@
 # Java Container Trust
 
-Core and all five connector images share
+Core and all six connector images share
 [`java-entrypoint.sh`](java-entrypoint.sh). It prepares Java's certificate
 truststore and then executes the image's normal Java command, preserving
 container signal delivery. It does not configure Caddy's server certificates

@@ -22,8 +22,11 @@ Loose project memory for work that should not interrupt the current slice. Keep 
 - Connector configuration model
   Merge duplicated/legacy config concepts and align connector runtime config with the new Core domain and auth model.
 
+- Connector configuration through the frontend
+  Connectors are configured by files and restarted. Browser-based configuration would need persisted, versioned connector settings (likely held by Core) rather than a per-connector web console. The earlier MQTT console with a Spring runtime and outbound relay is preserved on `archive/mqtt-console-spring` for reference.
+
 - Connector mapping execution and diagnostics
-  Standardize startup validation, semantic mapping identity, per-mapping failure isolation, cycle summaries, and runtime error reporting across FTP, ICC, IEC, mA, and TSTP. Decide whether configuration source names remain available at runtime before introducing a shared mapping wrapper.
+  Standardize startup validation, semantic mapping identity, per-mapping failure isolation, back-off for writes that Core keeps refusing (403/404), cycle summaries, and runtime error reporting across FTP, ICC, IEC, mA, MQTT, and TSTP. Decide whether configuration source names remain available at runtime before introducing a shared mapping wrapper.
 
 - Caddy/frontend/backend deployment docs
   Tighten wording around deployment modes, env vars, and how frontend, Core, Keycloak, and Caddy fit together.

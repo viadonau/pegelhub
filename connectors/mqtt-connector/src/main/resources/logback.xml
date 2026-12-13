@@ -1,0 +1,3 @@
+<configuration>
+    <include resource="at/pegelhub/logging/connector-logback.xml"/>
+</configuration>

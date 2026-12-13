@@ -170,4 +170,5 @@ startup alone does not demonstrate that a protocol transfer or Core write works.
 - [ICC](../icc-connector/)
 - [IEC 60870-5-104](../iec-connector/)
 - [mA / Revolution Pi](../ma-connector/)
+- [MQTT / EDIS](../mqtt-connector/)
 - [TSTP](../tstp-connector/)
